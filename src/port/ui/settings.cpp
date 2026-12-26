@@ -535,9 +535,40 @@ SettingsWindow::SettingsWindow(bool prelaunch)
             {
                 .key = "Widescreen",
                 .helpText = "Shows a wider view on 16:9 screens, with the HUD moved toward the edges. Turn it off "
-                            "for the original 4:3 picture with side bars. Full-screen pictures stay 4:3.",
+                            "for the original 4:3 picture with side bars.",
                 .onChange = [](bool) { applyAspect(); },
             });
+        {
+            static const char *const kBackdropNames[] = {"Original 4:3", "Stretch", "Zoom"};
+            leftPane.register_control(leftPane.add_select_button({
+                                          .key = "Menus and Movies",
+                                          .getValue =
+                                              [] {
+                                                  const int value = getSettings().video.wideBackdrops.getValue();
+                                                  return Rml::String(kBackdropNames[value >= 0 && value <= 2 ? value : 0]);
+                                              },
+                                          .isDisabled = [] { return !getSettings().video.widescreen.getValue(); },
+                                      }),
+                rightPane, [](Pane &pane) {
+                    pane.clear();
+                    pane.add_text("How the game's full-screen 4:3 pictures, the menu backgrounds and the movies, show in "
+                                  "widescreen. Both follow the same choice, so a movie that leads from one menu to the "
+                                  "next lines up with them. Original 4:3: their own shape, with side bars. Stretch: "
+                                  "the whole screen, a little wide. Zoom: the whole screen in their own shape, with the "
+                                  "top and bottom cut off.");
+                    for (int value = 0; value <= 2; value++) {
+                        pane.add_button({
+                                            .text = kBackdropNames[value],
+                                            .isSelected = [value] { return getSettings().video.wideBackdrops.getValue() == value; },
+                                        })
+                            .on_pressed([value] {
+                                getSettings().video.wideBackdrops.setValue(value);
+                                applyAspect();
+                                config::Save();
+                            });
+                    }
+                });
+        }
 #else
         config_bool_select(leftPane, rightPane, getSettings().video.widescreen,
             {
@@ -640,6 +671,12 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                 .helpText = "In handheld mode, run the GPU at 460.8 MHz, the fastest of the console's own handheld "
                             "speeds (not an overclock). Smoother at higher resolutions, at some cost in battery.",
                 .onChange = [](bool on) { mp4_switch_set_handheld_gpu_boost(on); },
+            });
+        config_bool_select(leftPane, rightPane, getSettings().game.videoCapture,
+            {
+                .key = "Video Capture",
+                .helpText = "Lets the Capture button record video (hold it). It keeps 96 MiB of memory; turning it "
+                            "off frees that memory. Takes effect the next time the game starts.",
             });
 #endif
         graphics_tuner_control(*this, leftPane, rightPane, getSettings().game.shadowResolutionMultiplier,
@@ -968,6 +1005,14 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                 .helpText = "Start directly at mode select after running the startup initialization normally "
                             "performed by the logos, title, and file select screens.",
             });
+#ifdef __SWITCH__
+        config_bool_select(leftPane, rightPane, getSettings().backend.checkForUpdates,
+            {
+                .key = "Check for Updates",
+                .helpText = "At startup, ask GitHub whether a newer version of Party Board for Switch is out, and "
+                            "show a notice if there is one. Takes effect the next time the game starts.",
+            });
+#endif
         // config_bool_select(leftPane, rightPane, getSettings().backend.showPipelineCompilation,
         //     {
         //         .key = "Show Pipeline Compilation",

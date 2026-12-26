@@ -9,6 +9,7 @@
 #include "game/ShapeExec.h"
 #include "game/sprite.h"
 #include "game/disp.h"
+#include "port/widescreen.h"
 
 #include "dolphin/gx/GXVert.h"
 
@@ -1300,6 +1301,14 @@ void Hu3DCameraSet(s32 arg0, Mtx arg1) {
         GXSetViewport(temp_r31->viewportX, temp_r31->viewportY, temp_r31->viewportW, temp_r31->viewportH, temp_r31->viewportNear, temp_r31->viewportFar);
     }
     GXSetScissor(temp_r31->scissorX, temp_r31->scissorY, temp_r31->scissorW, temp_r31->scissorH);
+#ifdef TARGET_PC
+    {
+        int x = temp_r31->scissorX, w = temp_r31->scissorW;
+        if (HuWideBackdropClip(&x, &w, RenderMode->fbWidth)) {
+            GXSetScissor(x, temp_r31->scissorY, w, temp_r31->scissorH);
+        }
+    }
+#endif
     C_MTXLookAt(arg1, &temp_r31->pos, &temp_r31->up, &temp_r31->target);
 }
 

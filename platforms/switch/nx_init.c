@@ -1,6 +1,7 @@
 // Party Board on Horizon: process setup and teardown in libnx's hooks around main().
 // Structure follows new-coke/strikers' src/platform/switch/nx_init.c (CC0 1.0).
 
+#include <dirent.h>
 #include <errno.h>
 #include <malloc.h>
 #include <pthread.h>
@@ -43,6 +44,9 @@ static void resolve_home(void)
     s_homeDir[n] = '\0';
 }
 
+// Logs of earlier runs kept beside the current one (logs/partyboard-log-1.txt ... -9.txt).
+#define MP4_SWITCH_OLD_LOGS 9
+
 static void open_log_file(void)
 {
     char path[600];
@@ -51,6 +55,25 @@ static void open_log_file(void)
     struct stat st;
     if (stat(path, &st) != 0)
         return;
+    // The last runs' logs are kept in logs/ (partyboard-log-1.txt is the previous run), so a crash
+    // is still there after launching again. The SD card's rename() fails onto an existing file:
+    // the oldest goes first.
+    if (st.st_size > 0)
+    {
+        char from[640], to[640];
+        snprintf(from, sizeof from, "%s/logs", s_homeDir);
+        mkdir(from, 0777);
+        snprintf(to, sizeof to, "%s/logs/partyboard-log-%d.txt", s_homeDir, MP4_SWITCH_OLD_LOGS);
+        remove(to);
+        for (int i = MP4_SWITCH_OLD_LOGS - 1; i >= 1; i--)
+        {
+            snprintf(from, sizeof from, "%s/logs/partyboard-log-%d.txt", s_homeDir, i);
+            snprintf(to, sizeof to, "%s/logs/partyboard-log-%d.txt", s_homeDir, i + 1);
+            rename(from, to);
+        }
+        snprintf(to, sizeof to, "%s/logs/partyboard-log-1.txt", s_homeDir);
+        rename(path, to);
+    }
     s_logFile = freopen(path, "w", stdout);
     if (s_logFile != NULL)
     {
@@ -58,6 +81,117 @@ static void open_log_file(void)
         setvbuf(stdout, NULL, _IOLBF, 0);
         setvbuf(stderr, NULL, _IONBF, 0);
     }
+}
+
+// Copies of the memory cards from earlier launches, kept in user/backups/ (MemoryCardA.USA.raw.1 is
+// the newest). A new copy is made only when a card changed since the newest one.
+#define MP4_SWITCH_SAVE_BACKUPS 5
+
+static unsigned char *read_whole_file(const char *path, size_t *size)
+{
+    FILE *file = fopen(path, "rb");
+    if (file == NULL)
+        return NULL;
+    unsigned char *data = NULL;
+    if (fseek(file, 0, SEEK_END) == 0)
+    {
+        const long length = ftell(file);
+        if (length > 0 && length <= 64L * 1024 * 1024 && fseek(file, 0, SEEK_SET) == 0)
+        {
+            data = malloc((size_t)length);
+            if (data != NULL && fread(data, 1, (size_t)length, file) != (size_t)length)
+            {
+                free(data);
+                data = NULL;
+            }
+            *size = (size_t)length;
+        }
+    }
+    fclose(file);
+    return data;
+}
+
+static void back_up_card(const char *userDir, const char *name)
+{
+    char path[640], from[700], to[700];
+    snprintf(path, sizeof path, "%s/%s", userDir, name);
+    size_t size = 0, newestSize = 0;
+    unsigned char *card = read_whole_file(path, &size);
+    if (card == NULL)
+        return;
+    snprintf(to, sizeof to, "%s/backups/%s.1", userDir, name);
+    unsigned char *newest = read_whole_file(to, &newestSize);
+    const bool same = newest != NULL && newestSize == size && memcmp(newest, card, size) == 0;
+    free(newest);
+    if (!same)
+    {
+        // The SD card's rename() fails onto an existing file: the oldest goes first.
+        snprintf(to, sizeof to, "%s/backups/%s.%d", userDir, name, MP4_SWITCH_SAVE_BACKUPS);
+        remove(to);
+        for (int i = MP4_SWITCH_SAVE_BACKUPS - 1; i >= 1; i--)
+        {
+            snprintf(from, sizeof from, "%s/backups/%s.%d", userDir, name, i);
+            snprintf(to, sizeof to, "%s/backups/%s.%d", userDir, name, i + 1);
+            rename(from, to);
+        }
+        snprintf(to, sizeof to, "%s/backups/%s.1", userDir, name);
+        FILE *copy = fopen(to, "wb");
+        const bool ok = copy != NULL && fwrite(card, 1, size, copy) == size;
+        if (copy != NULL && fclose(copy) != 0)
+            fprintf(stderr, "[nx] save backup: could not finish %s\n", to);
+        else if (!ok)
+            fprintf(stderr, "[nx] save backup: could not write %s\n", to);
+        else
+            fprintf(stderr, "[nx] save backup: %s (%u KiB)\n", to, (unsigned)(size / 1024));
+    }
+    free(card);
+}
+
+static void back_up_saves(void)
+{
+    char userDir[600], backups[640];
+    snprintf(userDir, sizeof userDir, "%s/user", s_homeDir);
+    DIR *dir = opendir(userDir);
+    if (dir == NULL)
+        return;
+    snprintf(backups, sizeof backups, "%s/backups", userDir);
+    mkdir(backups, 0777);
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        const size_t n = strlen(entry->d_name);
+        if (strncmp(entry->d_name, "MemoryCard", 10) == 0 && n > 4 && strcmp(entry->d_name + n - 4, ".raw") == 0)
+            back_up_card(userDir, entry->d_name);
+    }
+    closedir(dir);
+}
+
+static bool video_capture_wanted(void)
+{
+    char path[640];
+    size_t size = 0;
+    snprintf(path, sizeof path, "%s/user/config.json", s_homeDir);
+    unsigned char *config = read_whole_file(path, &size);
+    if (config == NULL)
+        return true;
+    char *text = realloc(config, size + 1);
+    if (text == NULL)
+    {
+        free(config);
+        return true;
+    }
+    text[size] = '\0';
+    bool wanted = true;
+    const char *key = strstr(text, "\"game.videoCapture\"");
+    if (key != NULL)
+    {
+        key = strchr(key, ':');
+        while (key != NULL && (*key == ':' || *key == ' ' || *key == '\t'))
+            key++;
+        wanted = key == NULL || strncmp(key, "false", 5) != 0;
+    }
+    free(text);
+    return wanted;
 }
 
 void userAppInit(void)
@@ -98,6 +232,7 @@ void userAppInit(void)
         setvbuf(stderr, NULL, _IONBF, 0);
     }
     fprintf(stderr, "[nx] Party Board home %s\n", s_homeDir);
+    back_up_saves();
 
     if (R_SUCCEEDED(romfsInit()))
         setenv("PARTYBOARD_RESOURCES_DIR", "romfs:/", 0);
@@ -118,8 +253,12 @@ void userAppInit(void)
     }
 
     // Video capture (hold the Capture button). Works when the title's control.nacp allows it: the
-    // forwarder's does; in title mode it is the host game's setting. It uses 96 MiB of the heap.
-    if (R_SUCCEEDED(appletInitializeGamePlayRecording()))
+    // forwarder's does; in title mode it is the host game's setting. It uses 96 MiB of the heap,
+    // so - menu > Video > Video Capture can turn it off; the settings are not loaded yet, so the
+    // choice is read straight from the config file and applies from the next launch.
+    if (!video_capture_wanted())
+        fprintf(stderr, "[nx] video capture off (settings)\n");
+    else if (R_SUCCEEDED(appletInitializeGamePlayRecording()))
         appletSetGamePlayRecordingState(true);
     else
         fprintf(stderr, "[nx] video capture not available for this title\n");
@@ -195,8 +334,9 @@ int mp4_switch_docked(void)
     return appletGetOperationMode() == AppletOperationMode_Console;
 }
 
-// How many players were playing when the screen was asked for (Settings asks for every player).
-static int s_screenPlayers = 4;
+// Whether the screen may be the single-player one: only while a Joy-Con is still on the console and
+// no new controller came in (a new controller means more players, which that screen refuses).
+static bool s_screenSingleOk = false;
 
 int mp4_switch_show_controllers(void)
 {
@@ -208,9 +348,12 @@ int mp4_switch_show_controllers(void)
     // The system takes Joy-Con on the console only on its single-player screen: any other screen,
     // even one for a single player, asks to detach them. So one player in handheld mode gets that
     // screen, which takes the console's Joy-Con, a pair held together or a single Joy-Con.
-    const bool single = appletGetOperationMode() == AppletOperationMode_Handheld && s_screenPlayers <= 1;
+    // A Joy-Con put back on the console means going back to handheld play, even after a
+    // multiplayer game: the other screen would only ask to detach it again.
+    const bool single = appletGetOperationMode() == AppletOperationMode_Handheld && s_screenSingleOk
+                        && rail_joycons_any_mode() != 0;
     arg.hdr.player_count_max = single ? 1 : 4;
-    s_screenPlayers = 4;
+    s_screenSingleOk = false;
     arg.hdr.enable_take_over_connection = 1;
     arg.hdr.enable_left_justify = 1;
     arg.hdr.enable_permit_joy_dual = 1;
@@ -533,16 +676,22 @@ static void check_controllers_lost(void)
     {
         fprintf(stderr, "[nx] %s; opening the controller screen (players %d, on the rails: 0x%x)\n", s_padReason,
                 s_padPlayers, (unsigned)rail_joycons_any_mode());
+        s_screenSingleOk = strcmp(s_padReason, "a controller connected") != 0;
         s_padReason = NULL;
-        s_screenPlayers = s_padPlayers;
         mp4_switch_show_controllers();
         // The screen changes the controllers: start over from what it leaves.
         s_lastPadCheck = 0;
     }
 }
 
+int mp4_switch_sockets_up(void)
+{
+    return s_nxlink >= 0;
+}
+
 void mp4_switch_frame_done(void)
 {
+    mp4_switch_update_notice();
     const u64 now = armGetSystemTick();
     s_frameStart = now;
     check_controllers_lost();

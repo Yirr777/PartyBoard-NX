@@ -31,13 +31,16 @@ Tested on one console, in handheld and docked, using the NVK Vulkan driver:
   come off or go onto the console, and when docking or undocking changes the controllers.
 - Internal resolution set separately for handheld and docked, and an optional faster GPU profile in
   handheld (460.8 MHz, one of the console's own profiles).
+- HD texture packs in Dolphin's format, in `sd:/switch/partyboard/textures/`.
+- Memory card backups at each launch (`user/backups/`), the logs of the last runs (`logs/`), and a
+  notice when a new version is out.
 
 Known problems:
 
 - One crash while loading the disc has been seen once, on launch. If the game closes with an error, launch it again and please report it with the files listed below.
 - The first launch, and the first time each new screen appears, can pause while shaders compile.
 - The "Quick Transform" setting of the Party Board preset has no effect yet.
-- In 16:9, full-screen pictures and movies are stretched to the screen width. Report anything that shows at the screen edges and should not.
+- In 16:9, menu backgrounds and movies (4:3 pictures) keep their shape with side bars by default; - menu > Video > Menus and Movies can stretch or enlarge them instead. Report anything that shows at the screen edges and should not.
 
 ## Install
 

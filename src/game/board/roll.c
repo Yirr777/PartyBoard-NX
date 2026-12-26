@@ -18,6 +18,7 @@
 #include "game/window.h"
 
 #include "ext_math.h"
+#include "port/port_version.h"
 
 typedef struct {
     struct {
@@ -168,7 +169,8 @@ static void RollWinCreate(s32 playerNo)
             var_r29 = MAKE_MESSID(0x30, 0x25);
         }
         HuWinMesMaxSizeGet(1, sp8, var_r29);
-#if VERSION_PAL
+        // The PAL discs place this per language (languages 2-5 exist only there): follows the loaded disc.
+        if (partyboard_version_is_pal()) {
         posY = HU_DISP_HEIGHT - 176;
         switch (GWGameStat.language) {
             case 0:
@@ -186,7 +188,8 @@ static void RollWinCreate(s32 playerNo)
                 posX = HU_DISP_CENTERX - (sp8[0] / 2 - 16.0f);
                 break;
         }
-#else
+        }
+        else {
         switch (GWGameStat.language) {
             case 0:
                 posX = -10000.0f;
@@ -194,9 +197,13 @@ static void RollWinCreate(s32 playerNo)
             case 1:
                 posX = HU_DISP_CENTERX - (sp8[0] / 2 - 16.0f);
                 break;
+            default:
+                // Left unset by the original NTSC code.
+                posX = HU_DISP_CENTERX - (sp8[0] / 2 - 16.0f);
+                break;
         }
         posY = HU_DISP_HEIGHT - 176;
-#endif
+        }
 
         rollWin = HuWinCreate(posX, posY, sp8[0], sp8[1], 0);
         HuWinBGTPLvlSet(rollWin, 0.0f);

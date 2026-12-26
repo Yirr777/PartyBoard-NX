@@ -57,6 +57,7 @@ struct UserSettings {
         ConfigVar<bool> enableVsync;
         ConfigVar<bool> lockAspectRatio;
         ConfigVar<bool> widescreen;
+        ConfigVar<int> wideBackdrops; // HU_WIDE_BACKDROP_* (port/widescreen.h)
         ConfigVar<bool> enableFpsOverlay;
         ConfigVar<int> fpsOverlayCorner;
     } video;
@@ -90,6 +91,7 @@ struct UserSettings {
         ConfigVar<int> rumbleStrength;
         // Switch: the GPU's fastest handheld clock (460.8 MHz) in handheld mode.
         ConfigVar<bool> handheldGpuBoost;
+        ConfigVar<bool> videoCapture; // read at startup by platforms/switch/nx_init.c
         ConfigVar<bool> switchSystemLanguage;
 
         // Graphics

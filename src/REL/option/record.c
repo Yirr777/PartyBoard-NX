@@ -15,6 +15,7 @@
 #ifndef __MWERKS__
 #include "game/gamework.h"
 #include "port/settings.h"
+#include "port/port_version.h"
 #endif
 
 #define RECORD_TYPE_BOARD 0
@@ -582,11 +583,13 @@ static void ShowBoard(omObjData *object, s32 board)
     s32 value;
     s32 i;
     s32 j;
+    // The record layout follows the loaded disc.
+    const BOOL ntsc = !partyboard_version_is_pal();
 
     espPosSet(work->sprList[board], 275.0f, 72.0f);
     value = work->boardRecord[work->board].playCount;
     for (i = 0; i < PLAY_COUNT_NUM_DIGITS; i++) {
-        espPosSet(work->sprList[i + 11], (VERSION_NTSC ? 323.0f : 392.0f) + 20.0f * i, 116.0f);
+        espPosSet(work->sprList[i + 11], (ntsc ? 323.0f : 392.0f) + 20.0f * i, 116.0f);
         if (value > 999) {
             espBankSet(work->sprList[i + 11], i + 10);
         }
@@ -597,7 +600,7 @@ static void ShowBoard(omObjData *object, s32 board)
     espPosSet(work->sprList[8], 416.0f, 120.0f);
     value = work->boardRecord[work->board].maxCoins;
     for (i = 0; i < MAX_COINS_NUM_DIGITS; i++) {
-        espPosSet(work->sprList[i + 15], (VERSION_NTSC ? 364.0f : 392.0f) + 20.0f * i, 268.0f);
+        espPosSet(work->sprList[i + 15], (ntsc ? 364.0f : 392.0f) + 20.0f * i, 268.0f);
         if (value > 999) {
             espBankSet(work->sprList[i + 15], i + 10);
         }
@@ -605,12 +608,12 @@ static void ShowBoard(omObjData *object, s32 board)
             espBankSet(work->sprList[i + 15], GetDigit(value, 3 - i));
         }
     }
-#if VERSION_NTSC
-    espPosSet(work->sprList[9], 456.0f, 268.0f);
-#endif
+    if (ntsc) {
+        espPosSet(work->sprList[9], 456.0f, 268.0f);
+    }
     value = work->boardRecord[work->board].maxStars;
     for (i = 0; i < MAX_STARS_NUM_DIGITS; i++) {
-        espPosSet(work->sprList[i + 19], (VERSION_NTSC ? 364.0f : 392.0f) + 20.0f * i, 312.0f);
+        espPosSet(work->sprList[i + 19], (ntsc ? 364.0f : 392.0f) + 20.0f * i, 312.0f);
         if (value > 999) {
             espBankSet(work->sprList[i + 19], i + 10);
         }
@@ -618,9 +621,9 @@ static void ShowBoard(omObjData *object, s32 board)
             espBankSet(work->sprList[i + 19], GetDigit(value, 3 - i));
         }
     }
-#if VERSION_NTSC
-    espPosSet(work->sprList[10], 456.0f, 312.0f);
-#endif
+    if (ntsc) {
+        espPosSet(work->sprList[10], 456.0f, 312.0f);
+    }
     for (i = 0; i < CHARACTERS_MAX; i++) {
         espPosSet(work->sprList[i + 49], 92.0f + 50.0f * i, 200.0f);
         for (j = 0; j < WIN_COUNT_NUM_DIGITS; j++) {
@@ -634,15 +637,15 @@ static void ShowBoard(omObjData *object, s32 board)
     for (i = 0; i < PLAY_COUNT_NUM_DIGITS; i++) {
         espDispOn(work->sprList[i + 11]);
     }
-#if VERSION_NTSC
-    espDispOn(work->sprList[8]);
-#endif
+    if (ntsc) {
+        espDispOn(work->sprList[8]);
+    }
     for (i = 0; i < MAX_COINS_NUM_DIGITS; i++) {
         espDispOn(work->sprList[i + 15]);
     }
-#if VERSION_NTSC
-    espDispOn(work->sprList[9]);
-#endif
+    if (ntsc) {
+        espDispOn(work->sprList[9]);
+    }
     for (i = 0; i < MAX_STARS_NUM_DIGITS; i++) {
         espDispOn(work->sprList[i + 19]);
     }

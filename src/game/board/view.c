@@ -16,6 +16,7 @@
 #include "game/board/ui.h"
 
 #include "ext_math.h"
+#include "port/port_version.h"
 
 typedef struct {
     struct {
@@ -393,25 +394,27 @@ static void CreateButtonWin(void)
 
     if (viewControls != 2) {
         var_r31 = MAKE_MESSID(0x09, 0x05);
-#if VERSION_PAL
-        HuWinMesMaxSizeGet(1, sp8, var_r31);
-        posX = 288 - ((sp8[0] / 2) - 32);
-#endif
+        // Layout follows the loaded disc.
+        if (partyboard_version_is_pal()) {
+            HuWinMesMaxSizeGet(1, sp8, var_r31);
+            posX = 288 - ((sp8[0] / 2) - 32);
+        }
         posY = 286.0f;
     }
     else {
         var_r31 = MAKE_MESSID(0x10, 0x4D);
-#if VERSION_PAL
-        posX = -10000.0f;
-        posY = 324.0f;
-#else
-        posY = 328.0f;
-#endif
+        if (partyboard_version_is_pal()) {
+            posX = -10000.0f;
+            posY = 324.0f;
+        }
+        else {
+            posY = 328.0f;
+        }
     }
     HuWinMesMaxSizeGet(1, sp8, var_r31);
-#if VERSION_NTSC
-    posX = -10000.0f;
-#endif
+    if (!partyboard_version_is_pal()) {
+        posX = -10000.0f;
+    }
     buttonWin = HuWinCreate(posX, posY, sp8[0], sp8[1], 0);
     HuWinBGTPLvlSet(buttonWin, 0.0f);
     HuWinMesSpeedSet(buttonWin, 0);

@@ -504,3 +504,9 @@ progress.verification-progress-bar {
     flex: 0 0 auto;
     padding-top: 4dp;
 }
+
+/* Switch: no blur or glow (document.cpp sets body.nx); they cost the GPU too much in handheld. */
+body.nx window {
+    backdrop-filter: none;
+    box-shadow: none;
+}

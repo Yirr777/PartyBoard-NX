@@ -2,11 +2,13 @@
 #include "game/sprite.h"
 
 #include "REL/ztardll.h"
+#include "port/port_version.h"
 
 #define FONT_CHAR_MAX 100
 
-#if VERSION_ENG
-s32 lbl_1_data_B0[0xC6] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+// The PAL discs number the letters differently: the table follows the loaded disc, not the build.
+#if !VERSION_JP
+static s32 FontCharFileNtsc[0xC6] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x01), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x02),
     DATA_MAKE_NUM(DATADIR_INSTFONT, 0x03), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x04), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x05),
     DATA_MAKE_NUM(DATADIR_INSTFONT, 0x06), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x07), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x08),
@@ -57,8 +59,8 @@ s32 lbl_1_data_B0[0xC6] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00),
     DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x0B),
     DATA_MAKE_NUM(DATADIR_INSTFONT, 0x0C), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00), DATA_MAKE_NUM(DATADIR_INSTFONT, 0x00) };
-#elif VERSION_PAL
-s32 lbl_1_data_B0[0x130] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+
+static s32 FontCharFilePal[0x130] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0x00140025, 0x00140026, 0x00140027, 0x00140028, 0x00140029, 0x0014002A, 0x0014002B, 0x0014002C, 0x0014002D, 0x0014002E,
     0x00140025, 0x00140025, 0x00140025, 0x0014002F, 0x00140025, 0x00140025, 0x00140025, 0x00140035, 0x00140036, 0x00140037, 0x00140038, 0x00140039,
     0x0014003A, 0x0014003B, 0x0014003C, 0x0014003D, 0x0014003E, 0x0014003F, 0x00140040, 0x00140041, 0x00140042, 0x00140043, 0x00140044, 0x00140045,
@@ -123,7 +125,12 @@ s32 fn_1_7754(SeqWork *work, char *mess)
     s16 sprid;
     s32 var_r19_2;
 
+#if VERSION_JP
     fileTbl = lbl_1_data_B0;
+#else
+    const BOOL pal = partyboard_version_is_pal();
+    fileTbl = pal ? FontCharFilePal : FontCharFileNtsc;
+#endif
     for (grpNo = 0; grpNo < 0x10; grpNo++) {
         if (work->spr_grp[grpNo] == -1) {
             break;
@@ -141,8 +148,9 @@ s32 fn_1_7754(SeqWork *work, char *mess)
         if (str[0] == 0x20 || str[0] == 0x10) {
             len += VERSION_JP ? 0x1C : 0xE;
         }
-#if VERSION_PAL
-        else if (*str >= 0x30) {
+#if !VERSION_JP
+        else if (pal) {
+          if (*str >= 0x30) {
             var_r19_2 = fileTbl[*str];
             animP[charNum] = HuSprAnimReadFile(var_r19_2);
             posX[charNum] = len;
@@ -179,8 +187,9 @@ s32 fn_1_7754(SeqWork *work, char *mess)
                 len += 0x1C;
             }
             charNum++;
+          }
         }
-#else
+#endif
         else if (str[0] < 0x30) {
         }
         else if (str[0] == 0x80) {
@@ -247,7 +256,6 @@ s32 fn_1_7754(SeqWork *work, char *mess)
             }
             charNum++;
         }
-#endif
     }
     gid = HuSprGrpCreate(charNum);
     work->spr_grp[grpNo] = gid;

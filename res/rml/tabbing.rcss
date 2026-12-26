@@ -79,3 +79,8 @@ tab-bar[closable] close:active {
     color: #fff;
     background-color: rgba(194, 164, 45, 40%);
 }
+
+/* Switch: no blur (document.cpp sets body.nx). */
+body.nx tab-bar[closable] close {
+    backdrop-filter: none;
+}

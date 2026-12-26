@@ -289,3 +289,9 @@ logo img.outer {
         top: 20dp;
     }
 }
+
+/* Switch: no blur or glow (document.cpp sets body.nx); they cost the GPU too much in handheld. */
+body.nx toast {
+    backdrop-filter: none;
+    box-shadow: none;
+}

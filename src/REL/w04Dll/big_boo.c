@@ -24,6 +24,7 @@
 
 #include "dolphin.h"
 #include "ext_math.h"
+#include "port/port_version.h"
 
 #ifndef __MWERKS__
 #include "game/frand.h"
@@ -917,9 +918,15 @@ static void fn_1_8A60(void) {
     }
     fn_1_7300();
     #if VERSION_ENG
-    sprintf(sp10, "%d", var_r29);
-    BoardWinCreate(2, MAKE_MESSID(32, 11), 9);
-    BOARD_WIN_INSERT_MES_SET_PTR(MAKE_MESSID_PTR(sp10), 0);
+    // Only the NTSC message has a number slot: follows the loaded disc.
+    if (!partyboard_version_is_pal()) {
+        sprintf(sp10, "%d", var_r29);
+        BoardWinCreate(2, MAKE_MESSID(32, 11), 9);
+        BOARD_WIN_INSERT_MES_SET_PTR(MAKE_MESSID_PTR(sp10), 0);
+    }
+    else {
+        BoardWinCreate(2, MAKE_MESSID(32, 11), 9);
+    }
     #else
     BoardWinCreate(2, MAKE_MESSID(32, 11), 9);
     #endif

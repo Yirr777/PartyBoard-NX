@@ -14,6 +14,7 @@
 
 #include "game/frand.h"
 #include "version.h"
+#include "port/port_version.h"
 
 typedef struct M459DllBss18Struct {
     /* 0x00 */ s32 unk_00;
@@ -1305,11 +1306,8 @@ void fn_1_45EC(void)
     s32 var_r28;
 
     HuAudSeqFadeOut(lbl_1_bss_0, 0x64);
-#if VERSION_PAL
-    HuAudFXPlay(0x815);
-#else
-    HuAudFXPlay(0x814);
-#endif
+    // The PAL discs number this sound one higher: follows the loaded disc.
+    HuAudFXPlay(partyboard_version_is_pal() ? 0x815 : 0x814);
     var_r28 = fn_1_5300();
     if (fn_1_52F0() > var_r28) {
         fn_1_4F8C(1);

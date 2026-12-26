@@ -22,6 +22,7 @@
 #endif
 
 #include "REL/mpexDll.h"
+#include "port/port_version.h"
 
 #ifdef TARGET_PC
 // arm64 passes variadic arguments on the stack but the handlers read them from registers
@@ -2354,8 +2355,11 @@ void fn_1_CA98(s32 arg0, u32 arg1)
         case 3:
             OSReport("#################### HI-SCORE(%d) : %d\n", arg1, GWGameStat.mg_record[sp8[arg1]]);
             var_r31 = GWGameStat.mg_record[sp8[arg1]];
-            #if VERSION_NTSC
-            if (var_r31 < 0xA) {
+            // Score padding follows the loaded disc.
+            if (partyboard_version_is_pal()) {
+                sprintf(lbl_1_bss_FC, " %d", var_r31);
+            }
+            else if (var_r31 < 0xA) {
                 sprintf(lbl_1_bss_FC, "  %d", var_r31);
             }
             else if (var_r31 < 0x64) {
@@ -2364,9 +2368,6 @@ void fn_1_CA98(s32 arg0, u32 arg1)
             else {
                 sprintf(lbl_1_bss_FC, "%d", var_r31);
             }
-            #else
-            sprintf(lbl_1_bss_FC, " %d", var_r31);
-            #endif
             HU_WIN_INSERT_MES_SET_PTR(arg0, (uintptr_t)lbl_1_bss_FC, 0);
             break;
         case 8:

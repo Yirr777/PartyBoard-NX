@@ -18,12 +18,18 @@ Notes
   button opens the other settings.
 - Shaders compiled on a console come with the game. Screens they do not cover can pause the first
   time while their shaders compile; later launches use the cache in cache/.
-- Saves and settings: sd:/switch/partyboard/user/
+- Saves and settings: sd:/switch/partyboard/user/. Each launch keeps a copy of the memory card in
+  user/backups/ when it changed (the last 5; .1 is the newest).
 - On first launch, a large memory card file is converted to a 512 KiB one so that saving is fast.
   The original stays as user/MemoryCardA.USA.raw.bak.
 - Log for bug reports: sd:/switch/partyboard/partyboard-log.txt. This package turns it on; delete
   that file to turn it off. If the game closes with an error, also include the newest file in
-  sd:/atmosphere/crash_reports.
+  sd:/atmosphere/crash_reports. The logs of the last runs are kept in logs/ (partyboard-log-1.txt
+  is the previous run), so a crash log is still there after launching again.
+- HD textures: a texture pack in Dolphin's format goes in sd:/switch/partyboard/textures/ (its
+  folders as they come, as in Dolphin's Load/Textures folder).
+- At startup the game asks GitHub whether a newer version is out (turn it off in the - menu >
+  Interface > Check for Updates).
 - Controls: A confirms, B cancels (by Switch label); X/Y by label; R = Z; ZL/ZR = analog L/R;
   + = Start. A Joy-Con held sideways: SL = L, SR = R, its own trigger = Z. The GameCube controller
   (official adapter) uses its own buttons. Change them in the port's menu (the - button).
@@ -32,4 +38,5 @@ Notes
 - Internal resolution can be set separately for handheld and docked (- menu > Video). If it runs
   slowly, lower it.
 - The picture is native 16:9 (a wider view, not stretched). For the original 4:3 picture, turn off
-  - menu > Video > Widescreen.
+  - menu > Video > Widescreen. Menu backgrounds and movies are 4:3 pictures: - menu > Video > Menus
+  and Movies shows them in their own shape (default), stretched, or enlarged to fill the screen.

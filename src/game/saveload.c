@@ -15,6 +15,7 @@
 #ifdef TARGET_PC
 #include <port/byteswap.h>
 #endif
+#include "port/port_version.h"
 
 #if VERSION_ENG
 #define SAVE_WRITE_BEGIN _SetFlag(FLAG_ID_MAKE(3, 0));
@@ -305,7 +306,9 @@ void SLSaveDataInfoSet(OSTime *time)
     OSCalendarTime sp8;
 
     OSTicksToCalendarTime(*time, &sp8);
-#if VERSION_ENG
+#if VERSION_ENG || VERSION_PAL
+    // NTSC writes MM/DD/YYYY, the PAL discs DD/MM/YYYY: follows the loaded disc.
+    if (!partyboard_version_is_pal()) {
     saveBuf.data.comment[37] = curBoxNo + '1';
     digit = (sp8.mon + 1) / 10;
     saveBuf.data.comment[40] = digit + '0';
@@ -326,7 +329,7 @@ void SLSaveDataInfoSet(OSTime *time)
     saveBuf.data.comment[48] = digit + '0';
     year -= digit * 10;
     saveBuf.data.comment[49] = year + '0';
-#elif VERSION_PAL
+    } else {
     saveBuf.data.comment[37] = curBoxNo + '1';
     digit = sp8.mday / 10;
     saveBuf.data.comment[40] = digit + '0';
@@ -347,6 +350,7 @@ void SLSaveDataInfoSet(OSTime *time)
     saveBuf.data.comment[48] = digit + '0';
     year -= digit * 10;
     saveBuf.data.comment[49] = year + '0';
+    }
 #else
     saveBuf.data.comment[52] = sjisNumTbl[(curBoxNo + 1) * 2];
     saveBuf.data.comment[53] = sjisNumTbl[(curBoxNo + 1) * 2 + 1];
@@ -512,11 +516,8 @@ s32 SLSave(void)
     return 0;
 }
 
-#if VERSION_NTSC
-#define SAVEWIN_POS 150
-#else
-#define SAVEWIN_POS 120
-#endif
+// Follows the loaded disc (PAL lays the save window out higher).
+#define SAVEWIN_POS (partyboard_version_is_pal() ? 120 : 150)
 
 #if VERSION_JP
 #define SAVEWIN_MESS slotIconMesTbl
@@ -870,20 +871,16 @@ s16 SLMessOut(s16 mess)
         case 2:
             HU_WIN_INSERT_MES_SIZE_GET_PTR(MAKE_MESSID_PTR(SlotNameTbl[curSlotNo]), 0);
             slot_mess = MAKE_MESSID_PTR(SlotNameTbl[curSlotNo]);
-#if VERSION_ENG
-            save_mess = MAKE_MESSID(16, 74);
-#elif VERSION_PAL
-            save_mess = MAKE_MESSID(16, 72);
+#if VERSION_ENG || VERSION_PAL
+            save_mess = partyboard_version_is_pal() ? MAKE_MESSID(16, 72) : MAKE_MESSID(16, 74);
 #else
             save_mess = MAKE_MESSID(16, 5);
 #endif
             break;
 
         case 3:
-#if VERSION_ENG
-            save_mess = MAKE_MESSID(16, 74);
-#elif VERSION_PAL
-            save_mess = MAKE_MESSID(16, 72);
+#if VERSION_ENG || VERSION_PAL
+            save_mess = partyboard_version_is_pal() ? MAKE_MESSID(16, 72) : MAKE_MESSID(16, 74);
 #else
             save_mess = MAKE_MESSID(16, 6);
 #endif
@@ -934,7 +931,7 @@ s16 SLMessOut(s16 mess)
             HU_WIN_INSERT_MES_SIZE_GET_PTR(MAKE_MESSID_PTR(SlotNameTbl[curSlotNo]), 0);
             slot_mess = MAKE_MESSID_PTR(SlotNameTbl[curSlotNo]);
 #if VERSION_ENG
-            save_mess = MAKE_MESSID(16, 72);
+            save_mess = partyboard_version_is_pal() ? MAKE_MESSID(16, 76) : MAKE_MESSID(16, 72);
 #else
             save_mess = MAKE_MESSID(16, 76);
 #endif

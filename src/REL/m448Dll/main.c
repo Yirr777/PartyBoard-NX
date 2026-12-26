@@ -19,6 +19,7 @@
 
 #include "ext_math.h"
 #include "version.h"
+#include "port/port_version.h"
 
 s32 rand8(void);
 
@@ -1293,14 +1294,11 @@ void fn_1_6DAC(void)
     HuWinMesColSet(temp_r31, 0);
     HuWinMesSet(temp_r31, MAKE_MESSID(43, 1));
     if (((sp8[0]->unk0C == -1) || (sp8[0]->unk08 == -1)) && ((sp8[1]->unk0C == -1) || (sp8[1]->unk08 == -1))) {
-#if VERSION_PAL
-        var_r24 = HuWinKeyWaitNumGet(DATA_MAKE_NUM(DATADIR_M412, 1));
+        // The PAL discs wait once per page of the message: follows the loaded disc.
+        var_r24 = partyboard_version_is_pal() ? HuWinKeyWaitNumGet(DATA_MAKE_NUM(DATADIR_M412, 1)) : 1;
         for (i2 = 0; i2 < var_r24; i2++) {
-#endif
             HuWinComKeyWait(0x100, 0x100, 0x100, 0x100, REFRESH_RATE);
-#if VERSION_PAL
         }
-#endif
         }
     HuWinMesWait(temp_r31);
     if (sp8[0]->unk0C != -1 || sp8[1]->unk0C != -1) {
@@ -1332,14 +1330,10 @@ void fn_1_6DAC(void)
         HuWinMesColSet(temp_r31, 0);
         HuWinMesSet(temp_r31, MAKE_MESSID(43, 10));
         if ((sp8[0]->unk0C == -1 || sp8[0]->unk08 == -1) && (sp8[1]->unk0C == -1 || sp8[1]->unk08 == -1)) {
-#if VERSION_PAL
-            var_r28 = HuWinKeyWaitNumGet(DATA_MAKE_NUM(DATADIR_M412, 10));
+            var_r28 = partyboard_version_is_pal() ? HuWinKeyWaitNumGet(DATA_MAKE_NUM(DATADIR_M412, 10)) : 1;
             for (i3 = 0; i3 < var_r28; i3++) {
-#endif
                 HuWinComKeyWait(0x100, 0x100, 0x100, 0x100, REFRESH_RATE);
-#if VERSION_PAL
             }
-#endif
         }
         HuWinMesWait(temp_r31);
     }

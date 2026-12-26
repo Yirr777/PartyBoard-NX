@@ -202,8 +202,14 @@ void ObjectSetup(void)
          for (i = 0; i < 4; i++) {
              GWPlayerCfg[i].pad_idx = i;
          }
-         #if VERSION_PAL
+#if VERSION_PAL || defined(TARGET_PC)
+#ifdef TARGET_PC
+         // With the PAL disc the language menu has already done the system init (SystemInitF set),
+         // so the Hudson logo and the title are made here, as the PAL original does.
+         if (partyboard_version_is_pal() && SystemInitF) {
+#else
          if(SystemInitF) {
+#endif
              data = HuSprAnimReadFile(TITLE_ANM_VER_ADJUSTED(TITLE_HUDSON_ANM));
              sprite_hudson = HuSprCreate(data, 0, 0);
              HuSprGrpMemberSet(group, 1, sprite_hudson);
@@ -213,7 +219,7 @@ void ObjectSetup(void)
              BootTitleCreate();
              HuWinInit(1);
          }
-         #endif
+#endif
      repeat:
          HuSprAttrReset(group, 0, HUSPR_ATTR_DISPOFF);
          WipeCreate(WIPE_MODE_IN, WIPE_TYPE_NORMAL, 30);

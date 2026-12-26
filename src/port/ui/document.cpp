@@ -22,6 +22,13 @@ namespace {
 Document::Document(const Rml::String &source)
     : mDocument(load_document(source))
 {
+#ifdef __SWITCH__
+    // The styles drop their blur and glow on Switch (body.nx): a full-screen blur under an almost
+    // opaque window cost the GPU 5-10 ms a frame in handheld for a difference hardly visible.
+    if (mDocument != nullptr) {
+        mDocument->SetClass("nx", true);
+    }
+#endif
     // Block events while hidden (except for Menu command); play nav sounds when visible
     listen(
         Rml::EventId::Keydown,

@@ -31,6 +31,7 @@ target_sources(partyboard PRIVATE
     "${_reg}"
     ${_rel_objs}
     platforms/switch/nx_init.c
+    platforms/switch/nx_update.c
     platforms/switch/bo_pool.c
     platforms/switch/sqlite_vfs.c
     platforms/switch/posix_gaps.c)

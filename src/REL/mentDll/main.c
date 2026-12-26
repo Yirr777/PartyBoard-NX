@@ -18,6 +18,7 @@
 extern s32 rand8(void);
 #include "game/audio.h"
 #include "port/settings.h"
+#include "port/port_version.h"
 #endif
 
 typedef struct MentDllUnkBssE4Struct {
@@ -3776,23 +3777,22 @@ s32 lbl_1_data_5BC[4][2] = {
     { 0xA5, 0x18 },
 };
 
-#if VERSION_NTSC
-float lbl_1_data_5DC[5][5] = {
+// Layout differs on the PAL discs: both kept, chosen for the loaded disc.
+float lbl_1_data_5DCNtsc[5][5] = {
     { 262.0f, 119.0f, 1.3f, 227.0f, 455.0f },
     { 314.0f, 168.0f, 0.75f, 265.0f, 416.0f },
     { 366.0f, 204.0f, 0.75f, 240.0f, 440.0f },
     { 418.0f, 240.0f, 0.75f, 300.0f, 381.0f },
     { -1.0f, 289.0f, 1.3f, 220.0f, 460.0f },
 };
-#else
-float lbl_1_data_5DC[5][5] = {
+float lbl_1_data_5DCPal[5][5] = {
     { 262.0f, 119.0f, 1.3f, 227.0f, 455.0f },
     { 314.0f, 168.0f, 0.75f, 300.0f, 381.0f },
     { 366.0f, 204.0f, 0.75f, 240.0f, 440.0f },
     { 418.0f, 240.0f, 0.75f, 300.0f, 381.0f },
     { -1.0f, 289.0f, 1.3f, 220.0f, 460.0f },
 };
-#endif
+#define lbl_1_data_5DC (partyboard_version_is_pal() ? lbl_1_data_5DCPal : lbl_1_data_5DCNtsc)
 
 s32 lbl_1_data_640[4][5] = {
     { 0xB4, 0x60, 0x87, 0, 0 },
@@ -4652,17 +4652,8 @@ void fn_1_18F74(omObjData *arg0, MentDllUnkBss35BCStruct *arg1)
     }
 }
 
-#if VERSION_PAL
-
-#define POSX1 353
-#define POSX2 325
-
-#else
-
-#define POSX1 321
-#define POSX2 295
-
-#endif
+#define POSX1 (partyboard_version_is_pal() ? 353 : 321)
+#define POSX2 (partyboard_version_is_pal() ? 325 : 295)
 
 void fn_1_190E8(void)
 {
@@ -4721,12 +4712,12 @@ void fn_1_190E8(void)
     HuSprPosSet(var_r30, 0x47, 340.0f, lbl_1_data_5DC[0][1]);
     HuSprScaleSet(var_r30, 0x47, 0.0f, 0.0f);
     HuSprAttrReset(var_r30, 0x47, HUSPR_ATTR_DISPOFF);
-    #if VERSION_NTSC
-    HuSprAttrReset(var_r30, 0x48, HUSPR_ATTR_DISPOFF);
-    HuSprPosSet(var_r30, 0x48, 366.0f, lbl_1_data_5DC[1][1]);
-    HuSprAttrReset(var_r30, 0x49, HUSPR_ATTR_DISPOFF);
-    HuSprPosSet(var_r30, 0x49, 367.0f, 2.0f + lbl_1_data_5DC[1][1]);
-    #endif
+    if (!partyboard_version_is_pal()) {
+        HuSprAttrReset(var_r30, 0x48, HUSPR_ATTR_DISPOFF);
+        HuSprPosSet(var_r30, 0x48, 366.0f, lbl_1_data_5DC[1][1]);
+        HuSprAttrReset(var_r30, 0x49, HUSPR_ATTR_DISPOFF);
+        HuSprPosSet(var_r30, 0x49, 367.0f, 2.0f + lbl_1_data_5DC[1][1]);
+    }
     for (var_r31 = 0; var_r31 < 2; var_r31++) {
         HuSprAttrReset(var_r30, var_r31 + 0x4A, HUSPR_ATTR_DISPOFF);
         HuSprPosSet(var_r30, var_r31 + 0x4A, POSX1 - (var_r31 * (POSX1-POSX2)), lbl_1_data_5DC[1][1]);
@@ -4997,29 +4988,29 @@ void fn_1_19C98(omObjData *arg0, MentDllUnkBss35BCStruct *arg1)
                         break;
                     case 1:
                         if (var_r26 == 1) {
-                            #if VERSION_NTSC
-                            HuSprPosSet(var_r30, 0x48, 366.0f + var_f31, lbl_1_data_5DC[1][1]);
-                            HuSprPosSet(var_r30, 0x49, 367.0f + var_f31, 2.0f + lbl_1_data_5DC[1][1]);
-                            #endif
+                            if (!partyboard_version_is_pal()) {
+                                HuSprPosSet(var_r30, 0x48, 366.0f + var_f31, lbl_1_data_5DC[1][1]);
+                                HuSprPosSet(var_r30, 0x49, 367.0f + var_f31, 2.0f + lbl_1_data_5DC[1][1]);
+                            }
                             HuSprPosSet(var_r30, 0x4A, POSX1 + var_f31, lbl_1_data_5DC[1][1]);
                             HuSprPosSet(var_r30, 0x4C, POSX1+1 + var_f31, 2.0f + lbl_1_data_5DC[1][1]);
                             HuSprPosSet(var_r30, 0x4B, POSX2 + var_f31, lbl_1_data_5DC[1][1]);
                             HuSprPosSet(var_r30, 0x4D, POSX2+1 + var_f31, 2.0f + lbl_1_data_5DC[1][1]);
                         }
                         else {
-                            #if VERSION_NTSC
-                            HuSprPosSet(var_r30, 0x48, 366.0f - var_f31, lbl_1_data_5DC[1][1]);
-                            HuSprPosSet(var_r30, 0x49, 367.0f - var_f31, 2.0f + lbl_1_data_5DC[1][1]);
-                            #endif
+                            if (!partyboard_version_is_pal()) {
+                                HuSprPosSet(var_r30, 0x48, 366.0f - var_f31, lbl_1_data_5DC[1][1]);
+                                HuSprPosSet(var_r30, 0x49, 367.0f - var_f31, 2.0f + lbl_1_data_5DC[1][1]);
+                            }
                             HuSprPosSet(var_r30, 0x4A, POSX1 - var_f31, lbl_1_data_5DC[1][1]);
                             HuSprPosSet(var_r30, 0x4C, POSX1+1 - var_f31, 2.0f + lbl_1_data_5DC[1][1]);
                             HuSprPosSet(var_r30, 0x4B, POSX2 - var_f31, lbl_1_data_5DC[1][1]);
                             HuSprPosSet(var_r30, 0x4D, POSX2+1 - var_f31, 2.0f + lbl_1_data_5DC[1][1]);
                         }
-                        #if VERSION_NTSC
-                        HuSprScaleSet(var_r30, 0x48, 1.0f, var_f30);
-                        HuSprScaleSet(var_r30, 0x49, 1.0f, var_f30);
-                        #endif
+                        if (!partyboard_version_is_pal()) {
+                            HuSprScaleSet(var_r30, 0x48, 1.0f, var_f30);
+                            HuSprScaleSet(var_r30, 0x49, 1.0f, var_f30);
+                        }
                         HuSprScaleSet(var_r30, 0x4A, 1.0f, var_f30);
                         HuSprScaleSet(var_r30, 0x4C, 1.0f, var_f30);
                         HuSprScaleSet(var_r30, 0x4B, 1.0f, var_f30);

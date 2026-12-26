@@ -43,3 +43,9 @@ popup tab-bar tab {
     opacity: 0.35;
     color: #E0DBC8;
 }
+
+/* Switch: no blur or glow (document.cpp sets body.nx); they cost the GPU too much in handheld. */
+body.nx popup {
+    backdrop-filter: none;
+    box-shadow: none;
+}

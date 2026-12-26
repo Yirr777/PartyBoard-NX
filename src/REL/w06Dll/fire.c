@@ -13,6 +13,7 @@
 
 #include "dolphin.h"
 #include "ext_math.h"
+#include "port/port_version.h"
 
 static void fn_1_6F80(void);
 static void fn_1_7210(void);
@@ -49,8 +50,8 @@ static s16 lbl_1_data_22A = -1;
 static s16 lbl_1_data_22C = -1;
 static s16 lbl_1_data_22E = -1;
 
-#if VERSION_PAL
-static s32 lbl_1_data_230[] = {
+// Item name messages: the PAL discs number them differently, so the table follows the loaded disc.
+static s32 lbl_1_data_230Pal[] = {
     MAKE_MESSID(8, 0),
     MAKE_MESSID(8, 1),
     MAKE_MESSID(8, 2),
@@ -66,8 +67,7 @@ static s32 lbl_1_data_230[] = {
     MAKE_MESSID(8, 12),
     MAKE_MESSID(8, 13)
 };
-#else
-static s32 lbl_1_data_230[] = {
+static s32 lbl_1_data_230Ntsc[] = {
     MAKE_MESSID(8, 14),
     MAKE_MESSID(8, 15),
     MAKE_MESSID(8, 16),
@@ -83,7 +83,7 @@ static s32 lbl_1_data_230[] = {
     MAKE_MESSID(8, 26),
     MAKE_MESSID(8, 27)
 };
-#endif
+#define lbl_1_data_230 (partyboard_version_is_pal() ? lbl_1_data_230Pal : lbl_1_data_230Ntsc)
 void fn_1_6EF0(void) {
     BoardRollDispSet(0);
     lbl_1_bss_90 = HuPrcChildCreate(fn_1_6F80, 0x2003, 0x3800, 0, boardMainProc);
@@ -221,9 +221,8 @@ static void fn_1_74BC(s32 arg0) {
 static void fn_1_7574(void) {
     s32 temp_r3;
     s32 temp_r29;
-    #if VERSION_PAL
+    const BOOL pal = partyboard_version_is_pal();
     s32 playerNo = GWSystem.player_curr;
-    #endif
     s32 temp_r28;
     s32 i;
     
@@ -239,17 +238,17 @@ static void fn_1_7574(void) {
             BoardWinCreate(0, MAKE_MESSID(48, 16), -1);
             BoardWinInsertMesSet(temp_r28, 0);
             BoardWinInsertMesSet(lbl_1_data_230[temp_r29], 1);
-            #if VERSION_PAL
-            GWSystem.player_curr = i;
-            #endif
+            if (pal) {
+                GWSystem.player_curr = i;
+            }
             BoardWinPlayerSet(i);
             BoardWinWait();
             BoardWinKill();
         }
     }
-    #if VERSION_PAL
-    GWSystem.player_curr = playerNo;
-    #endif
+    if (pal) {
+        GWSystem.player_curr = playerNo;
+    }
 }
 
 static void fn_1_7674(s32 arg0) {

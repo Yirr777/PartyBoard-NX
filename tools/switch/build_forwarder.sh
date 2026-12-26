@@ -4,6 +4,10 @@
 #
 #   C:\msys64\usr\bin\bash.exe -l tools/switch/build_forwarder.sh /path/to/prod.keys
 #
+# Optional, for your own copy: ICON=/path/to/picture (a JPEG, or any picture ImageMagick reads if
+# magick is installed) replaces the HOME menu icon; it is made 256x256. The released forwarder keeps
+# the project's own icon. VERSION sets the version the HOME menu shows (default below).
+#
 # Uses your console's own keys. They are only passed to hacBrewPack, must live outside this
 # repository, and are never copied. Output: dist/PartyBoard-forwarder.nsp
 #
@@ -22,6 +26,11 @@ case "$(cd "$(dirname "$KEYS")" && pwd)" in
     "$PORT"*) echo "build_forwarder.sh: keep the keys outside the repository" >&2; exit 1 ;;
 esac
 TITLE_ID=01FF50424E580000
+VERSION=${VERSION:-0.3.0}
+ICON=${ICON:-}
+if [ -n "$ICON" ] && [ ! -f "$ICON" ]; then
+    echo "build_forwarder.sh: ICON $ICON not found" >&2; exit 1
+fi
 WORK="$PORT/build-forwarder"
 export DEVKITPRO=/opt/devkitpro
 export PATH="/opt/devkitpro/tools/bin:/opt/devkitpro/devkitA64/bin:/mingw64/bin:/usr/bin:$PATH"
@@ -44,8 +53,19 @@ STAGE="$WORK/stage"
 rm -rf "$STAGE"; mkdir -p "$STAGE/exefs" "$STAGE/control" "$STAGE/out"
 cp "$WORK/nx-hbloader/hbl.nso" "$STAGE/exefs/main"
 cp "$WORK/nx-hbloader/hbl.npdm" "$STAGE/exefs/main.npdm"
-cp "$PORT/platforms/switch/icon.jpg" "$STAGE/control/icon_AmericanEnglish.dat"
-nacptool --create "Party Board" "Yirr777" "0.2.0" "$STAGE/control/control.nacp" --titleid=$TITLE_ID
+if [ -z "$ICON" ]; then
+    cp "$PORT/platforms/switch/icon.jpg" "$STAGE/control/icon_AmericanEnglish.dat"
+elif command -v magick > /dev/null; then
+    # 256x256 (cropped to a square from the middle), baseline JPEG without metadata, as the HOME menu wants.
+    magick "$ICON" -resize 256x256^ -gravity center -extent 256x256 -strip -interlace none -quality 92 \
+        "jpg:$STAGE/control/icon_AmericanEnglish.dat"
+elif [ "$(head -c 2 "$ICON" | od -An -tx1 | tr -d ' ')" = "ffd8" ]; then
+    echo "build_forwarder.sh: no ImageMagick; using $ICON as it is (it must be a 256x256 JPEG)" >&2
+    cp "$ICON" "$STAGE/control/icon_AmericanEnglish.dat"
+else
+    echo "build_forwarder.sh: ICON must be a 256x256 JPEG (or install ImageMagick to convert it)" >&2; exit 1
+fi
+nacptool --create "Party Board" "Yirr777" "$VERSION" "$STAGE/control/control.nacp" --titleid=$TITLE_ID
 # nacptool leaves video capture off. VideoCapture (offset 0x3035) = 1, "enabled": the game turns
 # recording on itself (appletInitializeGamePlayRecording in platforms/switch/nx_init.c).
 printf '\001' | dd of="$STAGE/control/control.nacp" bs=1 seek=$((0x3035)) conv=notrunc status=none

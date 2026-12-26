@@ -19,6 +19,7 @@
 
 #include "ext_math.h"
 #include "version.h"
+#include "port/port_version.h"
 
 extern s32 rand8(void);
 
@@ -817,7 +818,8 @@ static void M457GameExec(omObjData *object)
                     espDispOn(sprIdTbl[i]);
                 }
             }
-#if VERSION_NTSC
+            // NTSC shows a sprite here, the PAL discs a window (ShoveMesMain): follows the loaded disc.
+            if (!partyboard_version_is_pal()) {
             if (lbl_1_bss_60 <= 25) {
                 temp_f28 = lbl_1_bss_60 / 25.0;
                 temp_f26 = 1.0f - (1.0f - temp_f28) * (1.0f - temp_f28) * (1.0f - temp_f28);
@@ -835,7 +837,7 @@ static void M457GameExec(omObjData *object)
             else {
                 espAttrSet(sprIdTbl[17], HUSPR_ATTR_DISPOFF);
             }
-#endif
+            }
             for (i = 0; i < 2; i++) {
                 sp150[i] = playerObj[i];
                 sp148[i] = playerObj[i]->data;
@@ -1156,14 +1158,13 @@ static void ShoveMesMain(void)
     s16 temp_r31;
     WindowData *temp_r30;
     PlayerData *spC[2];
-#if VERSION_PAL
     float var_f30;
     double var_f29;
     double var_f28;
     float sp14[2];
     float spC_2[2];
     WindowData *var_r29;
-#endif
+    const BOOL pal = partyboard_version_is_pal();
     s32 var_r28;
     s16 sp8;
     s32 var_r26;
@@ -1175,28 +1176,28 @@ static void ShoveMesMain(void)
     }
     HuWinComKeyWait(PAD_BUTTON_A, PAD_BUTTON_A, PAD_BUTTON_A, PAD_BUTTON_A, REFRESH_RATE);
     HuWinComKeyReset();
-#if VERSION_NTSC
-    temp_r31 = HuWinCreate(215.0f, 100.0f, 130, 37, 1);
-#else
-    HuWinMesMaxSizeGet(1, sp14, MAKE_MESSID(48, 32));
-    temp_r31 = HuWinCreate(-10000.0f, 100.0f, sp14[0], 0x25, 1);
-#endif
+    if (!pal) {
+        temp_r31 = HuWinCreate(215.0f, 100.0f, 130, 37, 1);
+    }
+    else {
+        HuWinMesMaxSizeGet(1, sp14, MAKE_MESSID(48, 32));
+        temp_r31 = HuWinCreate(-10000.0f, 100.0f, sp14[0], 0x25, 1);
+    }
     HuSprColorSet(winData[temp_r31].group, 0, 0xFF, 0xFF, 0xCC);
     HuWinBGTPLvlSet(temp_r31, 0.9f);
     temp_r30 = &winData[temp_r31];
-#if VERSION_PAL
     var_f29 = temp_r30->pos_x;
-#endif
     temp_r30->mess_color = 0;
     temp_r30->mess_shadow_color = 9;
     temp_r30->attr |= 0x80;
     for (var_r28 = 15, var_f31 = 0.0f; var_r28 != 0; var_r28--, var_f31 += 2.0f / 30) {
         HuWinScaleSet(temp_r31, 1.0f, 1.0 * (1.0f - (1.0f - var_f31) * (1.0f - var_f31)));
-#if VERSION_NTSC
-        HuWinPosSet(temp_r31, 215.0f, 100.0 + 37.0 * (1.0f - (1.0f - var_f31) * (1.0f - var_f31)) / -4.0);
-#else
-        HuWinPosSet(temp_r31, var_f29, 100.0 + 37.0 * (1.0f - (1.0f - var_f31) * (1.0f - var_f31)) / -4.0);
-#endif
+        if (!pal) {
+            HuWinPosSet(temp_r31, 215.0f, 100.0 + 37.0 * (1.0f - (1.0f - var_f31) * (1.0f - var_f31)) / -4.0);
+        }
+        else {
+            HuWinPosSet(temp_r31, var_f29, 100.0 + 37.0 * (1.0f - (1.0f - var_f31) * (1.0f - var_f31)) / -4.0);
+        }
         HuPrcVSleep();
     }
     HuWinScaleSet(temp_r31, 1.0f, 1.0f);
@@ -1204,11 +1205,11 @@ static void ShoveMesMain(void)
     HuPrcSleep(REFRESH_RATE);
     HuWinExAnimOut(temp_r31);
     HuWinExCleanup(temp_r31);
-#if VERSION_PAL
-    temp_r31 = 0;
-#endif
+    if (pal) {
+        temp_r31 = 0;
+    }
     m457MesEndF = 0;
-#if VERSION_PAL
+    if (pal) {
     while (gameState != 1008) {
         HuPrcVSleep();
     }
@@ -1233,7 +1234,7 @@ static void ShoveMesMain(void)
     HuWinExAnimOut(temp_r31);
     HuWinExCleanup(temp_r31);
     temp_r31 = 0;
-#endif
+    }
     HuPrcEnd();
 }
 
@@ -1338,9 +1339,9 @@ static void M457Main(omObjData *object)
             if (lbl_1_bss_60 <= 0) {
                 gameState++;
                 lbl_1_bss_60 = 0;
-#if VERSION_NTSC
-                HuAudFXPlay(MSM_SE_BOWSER_HOWL);
-#endif
+                if (!partyboard_version_is_pal()) {
+                    HuAudFXPlay(MSM_SE_BOWSER_HOWL);
+                }
             }
             break;
         case 1008:

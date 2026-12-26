@@ -12,6 +12,7 @@
 #include "game/wipe.h"
 
 #include "REL/ztardll.h"
+#include "port/port_version.h"
 #include "game/frand.h"
 
 #ifndef __MWERKS__
@@ -1270,9 +1271,9 @@ s32 fn_1_524C(s32 arg0)
     var_r22 = &winData[var_r24];
     HuWinPriSet(var_r24, 5);
     HuWinPosSet(var_r24, (576.0f - var_r22->w) / 2, 300.0f);
-#if VERSION_PAL
-    HuWinScaleSet(var_r24, 0.95f, 1.0f);
-#endif
+    if (partyboard_version_is_pal()) {
+        HuWinScaleSet(var_r24, 0.95f, 1.0f);
+    }
     HuWinAttrSet(var_r24, 0x800);
     var_r30 = 0;
     var_r23 = 0;

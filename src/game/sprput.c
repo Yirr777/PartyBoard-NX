@@ -56,7 +56,11 @@ void HuSprDisp(HUSPRITE *sprite)
     short color_sum;
     HUSPRFUNC func;
     
-    GXSetScissor(sprite->scissorX, sprite->scissorY, sprite->scissorW, sprite->scissorH);
+    {
+        int x = sprite->scissorX, w = sprite->scissorW;
+        HuWideBackdropClip(&x, &w, HU_FB_WIDTH);
+        GXSetScissor(x, sprite->scissorY, w, sprite->scissorH);
+    }
     if(sprite->attr & HUSPR_ATTR_FUNC) {
         if(sprite->func) {
             func = sprite->func;

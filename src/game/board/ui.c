@@ -1975,18 +1975,8 @@ static void CreatePickerWindow(UnkUiWork01 *arg0, s32 arg1)
     float posY;
     float yOfs;
     s32 var_r30;
-#if VERSION_NTSC
-    switch (GWGameStat.language) {
-        case 1:
-            yOfs = 0.0f;
-            break;
-        case 0:
-            yOfs = 0.0f;
-            break;
-    }
-#else
+    // NTSC set 0 only for languages 0-1 and PAL always 0: 0 for every language and disc.
     yOfs = 0;
-#endif
     if (arg1 != 0) {
         var_r30 = MAKE_MESSID(0x10, 0x1A);
     }

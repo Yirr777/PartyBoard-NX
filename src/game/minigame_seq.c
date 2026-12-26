@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include "stdarg.h"
 #include "version.h"
+#include "port/port_version.h"
 
 #undef abs
 
@@ -384,9 +385,9 @@ s32 MGSeqInitTimer(SeqWork *work, va_list params)
 #endif
         }
     }
-#if VERSION_PAL
-    HuSprGrpPosSet(spr_grp, -1000.0f, 0.0f);
-#endif
+    if (partyboard_version_is_pal()) {
+        HuSprGrpPosSet(spr_grp, -1000.0f, 0.0f);
+    }
     return 1;
 }
 
@@ -2723,6 +2724,15 @@ static s16 winnerNameW[8];
 #define GET_LANG_IDX() ((seqLanguage == 0) ? 0 : 1)
 #define GET_WIN_KANAF() ((seqLanguage == 0) ? 1 : 0)
 
+// The PAL discs call Koopa Kid "MINI BOWSER": follows the loaded disc.
+static char *SeqWinCharName(int winner)
+{
+    if (partyboard_version_is_pal() && winner == 13 && GET_LANG_IDX() != 0) {
+        return "MINI BOWSER";
+    }
+    return winCharNameTbl[(winner * 2) + GET_LANG_IDX()];
+}
+
 s32 MGSeqInitWin(SeqWork *work, va_list params)
 {
     int win_type = va_arg(params, int);
@@ -2765,9 +2775,25 @@ s32 MGSeqInitWin(SeqWork *work, va_list params)
         if (winner < 0) {
             continue;
         }
-        word_grp = SeqMakeWord(work, winCharNameTbl[(winner * 2) + GET_LANG_IDX()], 0);
+        word_grp = SeqMakeWord(work, SeqWinCharName(winner), 0);
+        if (partyboard_version_is_pal()) {
+            for (i = 0; i < work->word_len; i++) {
+                HuSprPosSet(work->spr_grp[word_grp], i, 25.0f + ((i * 50) - (0.5f * (work->word_len * 50))), 0.0f);
+                HuSprAttrSet(work->spr_grp[word_grp], i, HUSPR_ATTR_LINEAR);
+            }
+            if ((work->win_scale == 0.5f) || (winner == 13)) {
+                work->win_scale = 0.5f;
+            }
+            else if ((work->win_scale == 0.6f) || (winner == 7) || (winner == 10)) {
+                work->win_scale = 0.6f;
+            }
+            else {
+                work->win_scale = 0.75f;
+            }
+            winnerNameW[num_winners + 1] = work->word_len * 50;
+        }
 #if VERSION_ENG
-        if (seqLanguage != 0) {
+        else if (seqLanguage != 0) {
             char *name = winCharNameTbl[(winner * 2) + GET_LANG_IDX()];
             word_w = 0.0f;
             for (i = word_w; i < work->word_len; i++, name++) {
@@ -2810,23 +2836,8 @@ s32 MGSeqInitWin(SeqWork *work, va_list params)
             work->win_scale = 1.0f;
             winnerNameW[num_winners + 1] = work->word_len * 56;
         }
-#elif VERSION_PAL
-        for (i = 0; i < work->word_len; i++) {
-            HuSprPosSet(work->spr_grp[word_grp], i, 25.0f + ((i * 50) - (0.5f * (work->word_len * 50))), 0.0f);
-            HuSprAttrSet(work->spr_grp[word_grp], i, HUSPR_ATTR_LINEAR);
-        }
-        if ((work->win_scale == 0.5f) || (winner == 13)) {
-            work->win_scale = 0.5f;
-        }
-        else if ((work->win_scale == 0.6f) || (winner == 7) || (winner == 10)) {
-            work->win_scale = 0.6f;
-        }
-        else {
-            work->win_scale = 0.75f;
-        }
-        winnerNameW[num_winners + 1] = work->word_len * 50;
 #else
-        if (seqLanguage != 0) {
+        else if (seqLanguage != 0) {
             for (i = 0; i < work->word_len; i++) {
                 HuSprPosSet(work->spr_grp[word_grp], i, 25.0f + (i * 50 - (0.5f * (work->word_len * 50))), 0.0f);
                 HuSprAttrSet(work->spr_grp[word_grp], i, HUSPR_ATTR_LINEAR);
@@ -2872,7 +2883,19 @@ s32 MGSeqInitWin(SeqWork *work, va_list params)
         }
         else {
             if (abs(winPosOfs[num_winners - 1][j][0]) == 144.0f) {
+                if (partyboard_version_is_pal()) {
+                    if (32.0f + (work->win_scale * winnerNameW[j]) < HU_DISP_CENTERX) {
+                        word_x = 32.0f + ((winnerNameW[j] * work->win_scale) / 2.0f);
+                    }
+                    else {
+                        word_x = 120.0f;
+                    }
+                    if (winPosOfs[num_winners - 1][j][0] < 0) {
+                        word_x = -word_x;
+                    }
+                }
 #if VERSION_ENG
+                else {
                 if (winnerNameW[j] + 32 < HU_DISP_CENTERX) {
                     word_x = 176.0f;
                 }
@@ -2885,17 +2908,9 @@ s32 MGSeqInitWin(SeqWork *work, va_list params)
                 else {
                     word_x = (HU_DISP_WIDTH - word_x) - HU_DISP_CENTERX;
                 }
-#elif VERSION_PAL
-                if (32.0f + (work->win_scale * winnerNameW[j]) < HU_DISP_CENTERX) {
-                    word_x = 32.0f + ((winnerNameW[j] * work->win_scale) / 2.0f);
-                }
-                else {
-                    word_x = 120.0f;
-                }
-                if (winPosOfs[num_winners - 1][j][0] < 0) {
-                    word_x = -word_x;
                 }
 #else
+                else {
                 if (32 + winnerNameW[j] < HU_DISP_CENTERX) {
                     word_x = 32 + winnerNameW[j] / 2;
                 }
@@ -2904,6 +2919,7 @@ s32 MGSeqInitWin(SeqWork *work, va_list params)
                 }
                 if (winPosOfs[num_winners - 1][j][0] < 0) {
                     word_x = -word_x;
+                }
                 }
 #endif
             }
@@ -3002,20 +3018,19 @@ s32 MGSeqUpdateWin(SeqWork *work)
                         }
                         else {
                             if (abs(winPosOfs[work->word_len - 2][idx][0]) == 144.0f) {
+                                const BOOL eng = VERSION_ENG && !partyboard_version_is_pal();
                                 if (winnerNameW[idx] + 32 < HU_DISP_CENTERX) {
-                                    pos_x = VERSION_ENG ? 176.0f : winnerNameW[idx] / 2 + 32;
+                                    pos_x = eng ? 176.0f : winnerNameW[idx] / 2 + 32;
                                 }
                                 else {
-                                    pos_x = VERSION_ENG ? 32.0f + ((winnerNameW[idx] * work->win_scale) / 2.0f) : 128.0f;
+                                    pos_x = eng ? 32.0f + ((winnerNameW[idx] * work->win_scale) / 2.0f) : 128.0f;
                                 }
                                 if (winPosOfs[work->word_len - 2][idx][0] < 0) {
-                                    pos_x = VERSION_ENG ? -(HU_DISP_CENTERX - pos_x) : -pos_x;
+                                    pos_x = eng ? -(HU_DISP_CENTERX - pos_x) : -pos_x;
                                 }
-#if VERSION_ENG
-                                else {
+                                else if (eng) {
                                     pos_x = (HU_DISP_WIDTH - pos_x) - HU_DISP_CENTERX;
                                 }
-#endif
                             }
                             else {
                                 pos_x = winPosOfs[work->word_len - 2][idx][0];

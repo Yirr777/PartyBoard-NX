@@ -38,6 +38,9 @@ const char *__asan_default_options()
 bool PartyBoard_IsRunning = TRUE;
 
 SHARED_SYM int PartyBoard_Widescreen;
+SHARED_SYM int PartyBoard_WideBackdrops = HU_WIDE_BACKDROP_ORIGINAL;
+SHARED_SYM uint32_t PartyBoard_BackdropFrame;
+SHARED_SYM float PartyBoard_BackdropX0, PartyBoard_BackdropX1;
 
 extern f32 __MTXAspectScale;
 

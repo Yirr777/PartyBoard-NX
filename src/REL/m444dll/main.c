@@ -17,6 +17,7 @@
 #include "game/gamework_data.h"
 
 #include "REL/m444dll.h"
+#include "port/port_version.h"
 #include "ext_math.h"
 
 typedef struct camera_view_params {
@@ -356,9 +357,9 @@ void fn_1_470(void)
         }
         HuPrcVSleep();
     }
-    #if VERSION_PAL
-    HuWinInsertMesSizeGet((GWPlayerCfg[lbl_1_bss_2D6].character+1)-1, 0);
-    #endif
+    if (partyboard_version_is_pal()) {
+        HuWinInsertMesSizeGet((GWPlayerCfg[lbl_1_bss_2D6].character+1)-1, 0);
+    }
     HuWinMesMaxSizeGet(1, sp8, MAKE_MESSID(0x1C, 0x02));
     temp_r30 = HuWinExCreateStyled(-10000, 340, sp8[0], sp8[1], -1, 1);
     HuWinExAnimIn(temp_r30);
@@ -442,10 +443,10 @@ void fn_1_470(void)
         }
         HuPrcVSleep();
     }
-    #if VERSION_PAL
-    HuWinInsertMesSizeGet((GWPlayerCfg[lbl_1_bss_2D6].character+1)-1, 0);
-    HuWinInsertMesSizeGet((GWPlayerCfg[lbl_1_bss_2D4].character+1)-1, 2);
-    #endif
+    if (partyboard_version_is_pal()) {
+        HuWinInsertMesSizeGet((GWPlayerCfg[lbl_1_bss_2D6].character+1)-1, 0);
+        HuWinInsertMesSizeGet((GWPlayerCfg[lbl_1_bss_2D4].character+1)-1, 2);
+    }
     HuWinMesMaxSizeGet(1, sp8, MAKE_MESSID(0x1C, 0x03));
     temp_r30 = HuWinExCreateStyled(-10000, 340, sp8[0], sp8[1], -1, 1);
     HuWinExAnimIn(temp_r30);
