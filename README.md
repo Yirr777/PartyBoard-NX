@@ -16,11 +16,13 @@ An unofficial homebrew port of [Party Board](https://github.com/mariopartyrd/par
 
 Tested on one console, in handheld and docked, using the NVK Vulkan driver:
 
-- Runs at about 60 fps in boards and minigames, with sound and movies.
+- Runs at about 60 fps in boards, minigames, menus and movies, with sound. Movies decode on their
+  own CPU core, as the GameCube decoded them in a thread of their own.
 - A full party plays through to the final results, and saving and resuming a party work.
 - 18 of the 61 minigames have been played through on the console, with no crashes.
 - Switch button prompts in the game's messages, the system's controller screen (- menu > Input >
-  Connect Controllers), a volume setting and higher-resolution shadows.
+  Connect Controllers) and a volume setting.
+- Sharper shadows: Shadow Resolution Auto (default) uses 4x docked and 1x in handheld.
 - Native 16:9: a wider view, not a stretched one (- menu > Video > Widescreen, on by default).
   Movies, and the menus they lead into (title screen, mode and file select, credits), keep their
   4:3 shape so they line up; every other menu fills the screen (- menu > Video > Menus and Movies).

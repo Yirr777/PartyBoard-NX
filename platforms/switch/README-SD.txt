@@ -38,6 +38,8 @@ Notes
   Joy-Con come off or go onto the console. To open it yourself: - menu > Input > Connect Controllers.
 - Internal resolution can be set separately for handheld and docked (- menu > Video). If it runs
   slowly, lower it.
+- Shadow Resolution (- menu > Video) is Auto by default: sharper shadows docked (4x), 1x in
+  handheld.
 - The picture is native 16:9 (a wider view, not stretched). For the original 4:3 picture, turn off
   - menu > Video > Widescreen. Menu backgrounds and movies are 4:3 pictures: - menu > Video > Menus
   and Movies. Auto (default): movies and the menus they lead into keep their shape with side bars,
