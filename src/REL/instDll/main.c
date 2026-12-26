@@ -21,6 +21,7 @@
 #include "math.h"
 
 #include "REL/instDll.h"
+#include "port/port_version.h"
 
 static s16 instMode = 1;
 
@@ -691,11 +692,11 @@ static void InstWinMain(void)
             HuWinMesPalSet(winId, 7, 0, 0, 192);
             HuWinPosSet(win2Id, 142.0f, 320.0f);
             for (i = 0; i <= 10; i++) {
-                #if VERSION_NTSC
+                if (!partyboard_version_is_pal()) {
                 HuWinPosSet(win2Id, 30.0 * sind(i * 9.0f) + 142.0, 160.0 * (1.0 - cosd(i * 9.0f)) + 320.0);
-                #else
+                } else {
                 HuWinPosSet(win2Id, 30.0 * sind(i * 9.0f) + 142.0, 180.0 * (1.0 - cosd(i * 9.0f)) + 320.0);
-                #endif
+                }
                 HuPrcVSleep();
             }
             HuPrcSleep(5);
@@ -717,11 +718,8 @@ static void InstWinMain(void)
 
 static float instNamePosTbl[] = { 420, 70, 488, 186, 476, 242, 400, 292 };
 
-#if VERSION_NTSC
-#define WIN_ANIM_OFS 201
-#else
-#define WIN_ANIM_OFS 219
-#endif
+// The PAL discs lay the name window out differently: picked at run time for the loaded disc.
+#define WIN_ANIM_OFS (partyboard_version_is_pal() ? 219 : 201)
 
 static void InstNameMain(void)
 {
@@ -775,7 +773,7 @@ static void InstNameMain(void)
 
         mes++;
     }
-    #if VERSION_NTSC
+    if (!partyboard_version_is_pal()) {
     if (mesSpaceNum == 1) {
         nameW = spC[0];
         nameAnim = HuSprAnimReadFile(DATA_MAKE_NUM(DATADIR_INST, 18));
@@ -791,7 +789,7 @@ static void InstNameMain(void)
         nameY = 84;
         nameScaleY = 1.0f;
     }
-    #else
+    } else {
     if (mesSpaceNum == 1) {
         nameW = spC[0];
         nameAnim = HuSprAnimReadFile(DATA_MAKE_NUM(DATADIR_INST, 18));
@@ -807,7 +805,7 @@ static void InstNameMain(void)
         nameY = 84;
         nameScaleY = 1.0f;
     }
-    #endif
+    }
     nameGrpId = HuSprGrpCreate(1);
     nameSprId = HuSprCreate(nameAnim, 0, 0);
     HuSprGrpMemberSet(nameGrpId, 0, nameSprId);
@@ -855,21 +853,21 @@ static void InstNameMain(void)
     for (i = 0; i < 36; i++) {
         t = i;
         if (t <= 20.0f) {
-            #if VERSION_NTSC
+            if (!partyboard_version_is_pal()) {
             posX = 300.0 * cosd(4.5f * t) + nameX;
             HuSprGrpPosSet(nameGrpId, posX, nameY);
             posX = 300.0 * cosd(4.5f * t) + (576.0f - (nameW / 2) - 24.0f);
             for (j = 0; j < mesSpaceNum; j++) {
                 HuSprGrpPosSet(work.spr_grp[j], posX, (j * 28) + 70);
             }
-            #else
+            } else {
             posX = 500.0 * cosd(4.5f * t) + nameX;
             HuSprGrpPosSet(nameGrpId, posX, nameY);
             posX = 500.0 * cosd(4.5f * t) + (576.0f - (nameW / 2) - 24.0f);
             for (j = 0; j < mesSpaceNum; j++) {
                 HuSprGrpPosSet(work.spr_grp[j], posX, (j * 28) + 70);
             }
-            #endif
+            }
         }
         t = i - 3;
         if (t > 0.0f) {
@@ -877,11 +875,11 @@ static void InstNameMain(void)
                 posX = 300.0 * cosd(4.5f * t) + instNamePosTbl[2];
                 HuSprGrpPosSet(startGrpId, posX, 186.0f);
                 posX = 300.0 * cosd(4.5f * t) + (instNamePosTbl[2] - 88.0f);
-                #if VERSION_NTSC
+                if (!partyboard_version_is_pal()) {
                 HuWinPosSet(sp10[0], 16.0f + posX, 168.0f);
-                #else
+                } else {
                 HuWinPosSet(sp10[0], 8.0f + posX, 168.0f);
-                #endif
+                }
             }
         }
         t = i - 6;
@@ -890,11 +888,11 @@ static void InstNameMain(void)
                 posX = 300.0 * cosd(4.5f * t) + instNamePosTbl[4];
                 HuSprGrpPosSet(practiceGrpId, posX, 242.0f);
                 posX = 300.0 * cosd(4.5f * t) + (instNamePosTbl[4] - 100.0f);
-                #if VERSION_NTSC
+                if (!partyboard_version_is_pal()) {
                 HuWinPosSet(sp10[1], 16.0f + posX, 224.0f);
-                #else
+                } else {
                 HuWinPosSet(sp10[1], 8.0f + posX, 224.0f);
-                #endif
+                }
             }
         }
         t = i - 9;
@@ -923,11 +921,11 @@ static void InstNameMain(void)
                 HuWinMesSet(sp10[2], MAKE_MESSID(0x24, 0x02) + instMesOfs + instPage);
             }
             for (i = 0; i <= 10; i++) {
-                #if VERSION_NTSC
+                if (!partyboard_version_is_pal()) {
                 HuWinPosSet(rulesWinId, 30.0 * sind(i * 9.0f) + posX, 200.0 * (1.0 - cosd(i * 9.0f)) + 274.0);
-                #else
+                } else {
                 HuWinPosSet(rulesWinId, 30.0 * sind(i * 9.0f) + posX, 220.0 * (1.0 - cosd(i * 9.0f)) + 274.0);
-                #endif
+                }
                 HuPrcVSleep();
             }
         }
@@ -949,11 +947,11 @@ static void InstNameMain(void)
         HuSprGrpPosSet(practiceGrpId, posX, 242.0f);
         posX = (instNamePosTbl[4] - 100.0f) + (300.0f * t);
         HuWinPosSet(sp10[1], 16.0f + posX, 224);
-        #if VERSION_NTSC
+        if (!partyboard_version_is_pal()) {
         posX = (instNamePosTbl[6] - 184.0f) + (400.0f * t);
-        #else
+        } else {
         posX = (instNamePosTbl[6] - 235.0f) + (400.0f * t);
-        #endif
+        }
         HuWinPosSet(sp10[2], 16.0f + posX, 274);
         HuPrcVSleep();
     }

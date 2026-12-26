@@ -2,14 +2,14 @@
 #include "game/sprite.h"
 
 #include "REL/instDll.h"
+#include "port/port_version.h"
 
 #define FONT_CHAR_MAX 100
 
-#if VERSION_PAL
-static s32 FontCharFile[0x130] = {
-#else
-static s32 FontCharFile[0xC6] = {
-#endif
+// The PAL discs number the title letters differently (they also have accented ones), so the table
+// follows the loaded disc, not the build. With the NTSC table a PAL title came out one letter
+// early ("KZ fqtsZ" for "La gruta").
+static s32 FontCharFileNtsc[0xC6] = {
     0,
     0,
     0,
@@ -75,9 +75,7 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
-#if VERSION_NTSC
     DATA_MAKE_NUM(DATADIR_INST, 0x34),
-#endif
     DATA_MAKE_NUM(DATADIR_INST, 0x35),
     DATA_MAKE_NUM(DATADIR_INST, 0x36),
     DATA_MAKE_NUM(DATADIR_INST, 0x37),
@@ -103,15 +101,6 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x4B),
     DATA_MAKE_NUM(DATADIR_INST, 0x4C),
     DATA_MAKE_NUM(DATADIR_INST, 0x4D),
-#if VERSION_PAL
-    DATA_MAKE_NUM(DATADIR_INST, 0x4E),
-    DATA_MAKE_NUM(DATADIR_INST, 0x43),
-    DATA_MAKE_NUM(DATADIR_INST, 0x32),
-    DATA_MAKE_NUM(DATADIR_INST, 0x43),
-    DATA_MAKE_NUM(DATADIR_INST, 0x43),
-    DATA_MAKE_NUM(DATADIR_INST, 0x43),
-    DATA_MAKE_NUM(DATADIR_INST, 0x43),
-#else
     DATA_MAKE_NUM(DATADIR_INST, 0x42),
     DATA_MAKE_NUM(DATADIR_INST, 0x32),
     DATA_MAKE_NUM(DATADIR_INST, 0x42),
@@ -119,7 +108,6 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x42),
     DATA_MAKE_NUM(DATADIR_INST, 0x42),
     DATA_MAKE_NUM(DATADIR_INST, 0x4E),
-#endif
     DATA_MAKE_NUM(DATADIR_INST, 0x4F),
     DATA_MAKE_NUM(DATADIR_INST, 0x50),
     DATA_MAKE_NUM(DATADIR_INST, 0x51),
@@ -145,9 +133,6 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x65),
     DATA_MAKE_NUM(DATADIR_INST, 0x66),
     DATA_MAKE_NUM(DATADIR_INST, 0x67),
-#if VERSION_PAL
-    DATA_MAKE_NUM(DATADIR_INST, 0x68),
-#endif
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
@@ -155,11 +140,7 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
-#if VERSION_PAL
-    DATA_MAKE_NUM(DATADIR_INST, 0x34),
-#else
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
-#endif
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x2F),
     DATA_MAKE_NUM(DATADIR_INST, 0x33),
@@ -174,23 +155,6 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
-#if VERSION_PAL
-    DATA_MAKE_NUM(DATADIR_INST, 0x69),
-    DATA_MAKE_NUM(DATADIR_INST, 0x6A),
-    DATA_MAKE_NUM(DATADIR_INST, 0x6B),
-    DATA_MAKE_NUM(DATADIR_INST, 0x6C),
-    DATA_MAKE_NUM(DATADIR_INST, 0x6D),
-    DATA_MAKE_NUM(DATADIR_INST, 0x6E),
-    DATA_MAKE_NUM(DATADIR_INST, 0x6F),
-    DATA_MAKE_NUM(DATADIR_INST, 0x70),
-    DATA_MAKE_NUM(DATADIR_INST, 0x71),
-    DATA_MAKE_NUM(DATADIR_INST, 0x72),
-    DATA_MAKE_NUM(DATADIR_INST, 0x73),
-    DATA_MAKE_NUM(DATADIR_INST, 0x74),
-    DATA_MAKE_NUM(DATADIR_INST, 0x75),
-    DATA_MAKE_NUM(DATADIR_INST, 0x76),
-    DATA_MAKE_NUM(DATADIR_INST, 0x77),
-#else
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
@@ -206,7 +170,6 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
-#endif
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
@@ -245,7 +208,207 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x31),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
-#if VERSION_PAL
+};
+
+static s32 FontCharFilePal[0x130] = {
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x26),
+    DATA_MAKE_NUM(DATADIR_INST, 0x27),
+    DATA_MAKE_NUM(DATADIR_INST, 0x28),
+    DATA_MAKE_NUM(DATADIR_INST, 0x29),
+    DATA_MAKE_NUM(DATADIR_INST, 0x2A),
+    DATA_MAKE_NUM(DATADIR_INST, 0x2B),
+    DATA_MAKE_NUM(DATADIR_INST, 0x2C),
+    DATA_MAKE_NUM(DATADIR_INST, 0x2D),
+    DATA_MAKE_NUM(DATADIR_INST, 0x2E),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x2F),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x35),
+    DATA_MAKE_NUM(DATADIR_INST, 0x36),
+    DATA_MAKE_NUM(DATADIR_INST, 0x37),
+    DATA_MAKE_NUM(DATADIR_INST, 0x38),
+    DATA_MAKE_NUM(DATADIR_INST, 0x39),
+    DATA_MAKE_NUM(DATADIR_INST, 0x3A),
+    DATA_MAKE_NUM(DATADIR_INST, 0x3B),
+    DATA_MAKE_NUM(DATADIR_INST, 0x3C),
+    DATA_MAKE_NUM(DATADIR_INST, 0x3D),
+    DATA_MAKE_NUM(DATADIR_INST, 0x3E),
+    DATA_MAKE_NUM(DATADIR_INST, 0x3F),
+    DATA_MAKE_NUM(DATADIR_INST, 0x40),
+    DATA_MAKE_NUM(DATADIR_INST, 0x41),
+    DATA_MAKE_NUM(DATADIR_INST, 0x42),
+    DATA_MAKE_NUM(DATADIR_INST, 0x43),
+    DATA_MAKE_NUM(DATADIR_INST, 0x44),
+    DATA_MAKE_NUM(DATADIR_INST, 0x45),
+    DATA_MAKE_NUM(DATADIR_INST, 0x46),
+    DATA_MAKE_NUM(DATADIR_INST, 0x47),
+    DATA_MAKE_NUM(DATADIR_INST, 0x48),
+    DATA_MAKE_NUM(DATADIR_INST, 0x49),
+    DATA_MAKE_NUM(DATADIR_INST, 0x4A),
+    DATA_MAKE_NUM(DATADIR_INST, 0x4B),
+    DATA_MAKE_NUM(DATADIR_INST, 0x4C),
+    DATA_MAKE_NUM(DATADIR_INST, 0x4D),
+    DATA_MAKE_NUM(DATADIR_INST, 0x4E),
+    DATA_MAKE_NUM(DATADIR_INST, 0x43),
+    DATA_MAKE_NUM(DATADIR_INST, 0x32),
+    DATA_MAKE_NUM(DATADIR_INST, 0x43),
+    DATA_MAKE_NUM(DATADIR_INST, 0x43),
+    DATA_MAKE_NUM(DATADIR_INST, 0x43),
+    DATA_MAKE_NUM(DATADIR_INST, 0x43),
+    DATA_MAKE_NUM(DATADIR_INST, 0x4F),
+    DATA_MAKE_NUM(DATADIR_INST, 0x50),
+    DATA_MAKE_NUM(DATADIR_INST, 0x51),
+    DATA_MAKE_NUM(DATADIR_INST, 0x52),
+    DATA_MAKE_NUM(DATADIR_INST, 0x53),
+    DATA_MAKE_NUM(DATADIR_INST, 0x54),
+    DATA_MAKE_NUM(DATADIR_INST, 0x55),
+    DATA_MAKE_NUM(DATADIR_INST, 0x56),
+    DATA_MAKE_NUM(DATADIR_INST, 0x57),
+    DATA_MAKE_NUM(DATADIR_INST, 0x58),
+    DATA_MAKE_NUM(DATADIR_INST, 0x59),
+    DATA_MAKE_NUM(DATADIR_INST, 0x5A),
+    DATA_MAKE_NUM(DATADIR_INST, 0x5B),
+    DATA_MAKE_NUM(DATADIR_INST, 0x5C),
+    DATA_MAKE_NUM(DATADIR_INST, 0x5D),
+    DATA_MAKE_NUM(DATADIR_INST, 0x5E),
+    DATA_MAKE_NUM(DATADIR_INST, 0x5F),
+    DATA_MAKE_NUM(DATADIR_INST, 0x60),
+    DATA_MAKE_NUM(DATADIR_INST, 0x61),
+    DATA_MAKE_NUM(DATADIR_INST, 0x62),
+    DATA_MAKE_NUM(DATADIR_INST, 0x63),
+    DATA_MAKE_NUM(DATADIR_INST, 0x64),
+    DATA_MAKE_NUM(DATADIR_INST, 0x65),
+    DATA_MAKE_NUM(DATADIR_INST, 0x66),
+    DATA_MAKE_NUM(DATADIR_INST, 0x67),
+    DATA_MAKE_NUM(DATADIR_INST, 0x68),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x34),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x2F),
+    DATA_MAKE_NUM(DATADIR_INST, 0x33),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x69),
+    DATA_MAKE_NUM(DATADIR_INST, 0x6A),
+    DATA_MAKE_NUM(DATADIR_INST, 0x6B),
+    DATA_MAKE_NUM(DATADIR_INST, 0x6C),
+    DATA_MAKE_NUM(DATADIR_INST, 0x6D),
+    DATA_MAKE_NUM(DATADIR_INST, 0x6E),
+    DATA_MAKE_NUM(DATADIR_INST, 0x6F),
+    DATA_MAKE_NUM(DATADIR_INST, 0x70),
+    DATA_MAKE_NUM(DATADIR_INST, 0x71),
+    DATA_MAKE_NUM(DATADIR_INST, 0x72),
+    DATA_MAKE_NUM(DATADIR_INST, 0x73),
+    DATA_MAKE_NUM(DATADIR_INST, 0x74),
+    DATA_MAKE_NUM(DATADIR_INST, 0x75),
+    DATA_MAKE_NUM(DATADIR_INST, 0x76),
+    DATA_MAKE_NUM(DATADIR_INST, 0x77),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x30),
+    DATA_MAKE_NUM(DATADIR_INST, 0x31),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
+    DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x8F),
     DATA_MAKE_NUM(DATADIR_INST, 0x8E),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
@@ -352,7 +515,6 @@ static s32 FontCharFile[0xC6] = {
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
     DATA_MAKE_NUM(DATADIR_INST, 0x25),
-#endif
 };
 
 s32 FontCreate(SeqWork *work, char *mess, s16 jp_flag)
@@ -370,7 +532,8 @@ s32 FontCreate(SeqWork *work, char *mess, s16 jp_flag)
     s16 sprid;
     s32 file;
 
-    fileTbl = FontCharFile;
+    const BOOL pal = partyboard_version_is_pal();
+    fileTbl = pal ? FontCharFilePal : FontCharFileNtsc;
     for (grpNo = 0; grpNo < 0x10; grpNo++) {
         if (work->spr_grp[grpNo] == -1) {
             break;
@@ -389,13 +552,12 @@ s32 FontCreate(SeqWork *work, char *mess, s16 jp_flag)
         }
         else if (str[0] < 0x30) {
         }
-#if VERSION_NTSC
-        else if (str[0] == 0x80) {
+        else if (!pal && str[0] == 0x80) {
         }
-        else if (str[0] == 0x81) {
+        else if (!pal && str[0] == 0x81) {
         }
         else {
-            if (str[1] == 0x80) {
+            if (!pal && str[1] == 0x80) {
                 if ((str[0] >= 0x96) && (str[0] <= 0xA4)) {
                     file = fileTbl[str[0] + 0x6A];
                 }
@@ -409,7 +571,7 @@ s32 FontCreate(SeqWork *work, char *mess, s16 jp_flag)
                     file = fileTbl[str[0] + 0x3E];
                 }
             }
-            else if (str[1] == 0x81) {
+            else if (!pal && str[1] == 0x81) {
                 if ((str[0] >= 0xAA) && (str[0] <= 0xAE)) {
                     file = fileTbl[str[0] + 0x6A];
                 }
@@ -420,63 +582,52 @@ s32 FontCreate(SeqWork *work, char *mess, s16 jp_flag)
             else {
                 file = fileTbl[str[0]];
             }
-#else
-        else {
-            file = fileTbl[str[0]];
-#endif
             animP[charNum] = HuSprAnimReadFile(file);
             posX[charNum] = len;
             if ((str[0] >= 0x61) && (str[0] <= 0x7A)) {
                 posY[charNum] = 2;
                 len += 0x12;
             }
-#if VERSION_PAL
-            else if ((str[0] == 0xC2) || (str[0] == 0xC3) || (str[0] == 0xC7)) {
-#else
-            else if ((str[0] == 0xC2) || (str[0] == 0xC3)) {
-#endif
+            else if ((str[0] == 0xC2) || (str[0] == 0xC3) || (pal && str[0] == 0xC7)) {
                 posY[charNum] = 0;
                 len += 0x12;
             }
-#if VERSION_PAL
-            else if (str[0] == 0xC6) {
+            else if (pal && (str[0] == 0xC6)) {
                 posY[charNum] = 0;
                 len += 0x18;
             }
-            else if (str[0] == 0x5C) {
+            else if (pal && (str[0] == 0x5C)) {
                 posY[charNum] = 0;
                 len += 8;
             }
-            else if ((str[0] == 0x85) || (str[0] == 0x82)) {
+            else if (pal && ((str[0] == 0x85) || (str[0] == 0x82))) {
                 posY[charNum] = 0;
                 len += 0xC;
             }
-            else if (str[0] == 0x94) {
+            else if (pal && (str[0] == 0x94)) {
                 posY[charNum] = -2;
                 len += 0x18;
             }
-            else if ((str[0] >= 0x90) && (str[0] <= 0x9F)) {
+            else if (pal && ((str[0] >= 0x90) && (str[0] <= 0x9F))) {
                 posY[charNum] = -2;
                 len += 0x18;
             }
-            else if ((str[0] >= 0xD0) && (str[0] <= 0xEF)) {
+            else if (pal && ((str[0] >= 0xD0) && (str[0] <= 0xEF))) {
                 posY[charNum] = -2;
                 len += 0x12;
             }
-#else
-            else if (str[0] == 0x5C || str[0] == 0x85) {
+            else if (!pal && (str[0] == 0x5C || str[0] == 0x85)) {
                 posY[charNum] = 0;
                 len += 8;
             }
-            else if ((str[0] >= 0x87) && (str[0] <= 0x8F)) {
+            else if (!pal && ((str[0] >= 0x87) && (str[0] <= 0x8F))) {
                 posY[charNum] = 4;
                 len += 0x18;
             }
-            else if ((str[0] >= 0xC7) && (str[0] <= 0xCF)) {
+            else if (!pal && ((str[0] >= 0xC7) && (str[0] <= 0xCF))) {
                 posY[charNum] = 4;
                 len += 0x18;
             }
-#endif
             else if ((str[0] == 0x3D) || (str[0] == 0x84)) {
                 posY[charNum] = 0;
                 len += 0x14;
