@@ -93,6 +93,9 @@ typedef struct AnimData_s {
 /* 0x10 */ ANIMBMP *bmp;
 #ifdef BYTESWAPPING
     u32 valid;
+    // The file block this was converted from, or NULL. Frames, layers and bitmaps
+    // still point into it. On GC that block is the ANIMDATA itself.
+    void *raw;
 #endif
 } ANIMDATA; //sizeof 0x14
 

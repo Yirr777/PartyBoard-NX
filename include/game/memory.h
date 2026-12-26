@@ -37,6 +37,9 @@ size_t HuMemUsedMemorySizeGet(void *heap_ptr);
 s32 HuMemUsedMemoryBlockGet(void *heap_ptr);
 size_t HuMemMemorySizeGet(void *ptr);
 size_t HuMemMemoryAllocSizeGet(size_t size);
+#ifdef BYTESWAPPING
+uintptr_t HuMemMemoryNumGet(void *ptr);
+#endif
 void HuMemHeapDump(void *heap_ptr, s16 status);
 
 #endif

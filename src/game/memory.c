@@ -166,6 +166,18 @@ s32 HuMemUsedMemoryBlockGet(void *heap_ptr)
     return num_blocks;
 }
 
+#ifdef BYTESWAPPING
+uintptr_t HuMemMemoryNumGet(void *ptr)
+{
+#ifdef SKIP_HU_ALLOC
+    return -256;
+#else
+    struct memory_block *block = DATA_GET_BLOCK(ptr);
+    return block->magic == 165 ? block->num : -256;
+#endif
+}
+#endif
+
 size_t HuMemMemoryAllocSizeGet(size_t size)
 {
     return MEM_ALLOC_SIZE(size);
