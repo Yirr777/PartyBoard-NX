@@ -574,6 +574,34 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                     }
                 });
         }
+        {
+            static const char *const kHdNames[] = {"Off", "Docked Only", "Always"};
+            leftPane.register_control(leftPane.add_select_button({
+                                          .key = "HD Textures",
+                                          .getValue =
+                                              [] {
+                                                  const int value = getSettings().video.hdTextures.getValue();
+                                                  return Rml::String(kHdNames[value >= 0 && value <= 2 ? value : 1]);
+                                              },
+                                      }),
+                rightPane, [](Pane &pane) {
+                    pane.clear();
+                    pane.add_text("Uses the HD texture packs in the textures folder beside the game. They cost the "
+                                  "console's GPU more, which in handheld mode can drop some menus below 60 fps. Docked "
+                                  "Only: HD on the TV, the game's own textures in handheld mode.");
+                    for (int value = 0; value <= 2; value++) {
+                        pane.add_button({
+                                            .text = kHdNames[value],
+                                            .isSelected = [value] { return getSettings().video.hdTextures.getValue() == value; },
+                                        })
+                            .on_pressed([value] {
+                                getSettings().video.hdTextures.setValue(value);
+                                applyTexturePacks();
+                                config::Save();
+                            });
+                    }
+                });
+        }
 #else
         config_bool_select(leftPane, rightPane, getSettings().video.widescreen,
             {

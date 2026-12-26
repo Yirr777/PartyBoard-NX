@@ -58,6 +58,7 @@ struct UserSettings {
         ConfigVar<bool> lockAspectRatio;
         ConfigVar<bool> widescreen;
         ConfigVar<int> wideBackdrops; // HU_WIDE_BACKDROP_* (port/widescreen.h)
+        ConfigVar<int> hdTextures;    // texture packs in textures/: 0 off, 1 docked only, 2 always
         ConfigVar<bool> enableFpsOverlay;
         ConfigVar<int> fpsOverlayCorner;
     } video;
@@ -142,6 +143,9 @@ void applyAspect();
 
 // Applies the internal resolution for the current mode (on Switch, handheld or docked).
 void applyInternalResolution();
+
+// Loads or drops the texture packs in textures/ as video.hdTextures and the mode ask.
+void applyTexturePacks();
 
 // The language the game starts in: on Switch, the console's language unless one was picked.
 GameLanguage effectiveLanguage();

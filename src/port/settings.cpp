@@ -3,7 +3,9 @@
 #include "port/widescreen.h"
 #include <dolphin/gx/GXAurora.h>
 #include <dolphin/vi.h>
+#include <aurora/texture.hpp>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #ifdef __SWITCH__
 #include "nx_platform.h"
@@ -21,10 +23,13 @@ UserSettings g_userSettings = {
         .lockAspectRatio {"video.lockAspectRatio", true},
         .widescreen {"video.widescreen", true},
         .wideBackdrops {"video.menusAndMovies", HU_WIDE_BACKDROP_AUTO},
+        // HD textures cost the handheld GPU about 6 ms a frame in the heavier menus: docked only.
+        .hdTextures {"video.hdTextures", 1},
 #else
         .lockAspectRatio {"video.lockAspectRatio", false},
         .widescreen {"video.widescreen", false},
         .wideBackdrops {"video.menusAndMovies", HU_WIDE_BACKDROP_AUTO},
+        .hdTextures {"video.hdTextures", 2},
 #endif
         .enableFpsOverlay {"game.enableFpsOverlay", false},
         .fpsOverlayCorner {"game.fpsOverlayCorner", 0},
@@ -120,6 +125,40 @@ void applyInternalResolution() {
 #endif
 }
 
+void applyTexturePacks() {
+    // HD texture packs in Dolphin's format (tex1_<w>x<h>_<hash>_<format>.png/.dds), anywhere
+    // under textures/ beside the game: a pack's folders go in as they are, as in Dolphin's
+    // Load/Textures (whose packs for this game use the region-free ID GMP). Aurora reads each
+    // file only when its texture is first drawn; dropping them puts the game's own back.
+    static aurora::texture::ReplacementGroup s_group;
+    static bool s_loaded = false;
+    const int mode = g_userSettings.video.hdTextures.getValue();
+#ifdef __SWITCH__
+    const bool want = mode == 2 || (mode == 1 && mp4_switch_docked());
+#else
+    const bool want = mode != 0;
+#endif
+    if (want == s_loaded) {
+        return;
+    }
+    if (want) {
+        std::error_code ec;
+        const std::filesystem::path dir("textures");
+        if (!std::filesystem::is_directory(dir, ec)) {
+            return;
+        }
+        s_group = aurora::texture::load_replacement_directory(dir);
+        s_loaded = true;
+        std::printf("[nx] HD textures on: %zu replacement(s) in textures\n", s_group.registrations.size());
+    }
+    else {
+        aurora::texture::unregister_replacements(s_group);
+        s_group = {};
+        s_loaded = false;
+        std::printf("[nx] HD textures off\n");
+    }
+}
+
 void applyAspect() {
     const bool wide = g_userSettings.video.widescreen.getValue();
     PartyBoard_SetWidescreen(wide);
@@ -153,6 +192,7 @@ void registerSettings() {
     Register(g_userSettings.video.lockAspectRatio);
     Register(g_userSettings.video.widescreen);
     Register(g_userSettings.video.wideBackdrops);
+    Register(g_userSettings.video.hdTextures);
     Register(g_userSettings.video.enableFpsOverlay);
     Register(g_userSettings.video.fpsOverlayCorner);
 
@@ -245,5 +285,6 @@ bool partyboard_settings_unlock_bowsers_gnarly_party(void)
 // Called by the Switch layer when the console docks or undocks.
 extern "C" void mp4_switch_mode_changed(void) {
     partyboard::applyInternalResolution();
+    partyboard::applyTexturePacks();
 }
 #endif

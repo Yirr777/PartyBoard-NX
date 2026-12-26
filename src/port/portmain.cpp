@@ -539,23 +539,12 @@ extern "C" int port_main(int argc, char* argv[]) {
     // prevent board from going black intermittently for a few frames
     AuroraSetDrawsBlocking(true);
     partyboard::applyInternalResolution();
+    partyboard::applyTexturePacks();
 #ifdef __SWITCH__
     S3_SwitchSetRumbleStrength(partyboard::getSettings().game.rumbleStrength.getValue());
     mp4_switch_set_handheld_gpu_boost(partyboard::getSettings().game.handheldGpuBoost.getValue());
     if (partyboard::getSettings().backend.checkForUpdates.getValue()) {
         mp4_switch_start_update_check();
-    }
-    // HD texture packs in Dolphin's format (tex1_<w>x<h>_<hash>_<format>.png/.dds), anywhere
-    // under textures/ beside the game: a pack's folders go in as they are, as in Dolphin's
-    // Load/Textures (whose packs for this game use the region-free ID GMP). Aurora reads each
-    // file only when its texture is first drawn.
-    {
-        std::error_code ec;
-        const std::filesystem::path dir("textures");
-        if (std::filesystem::is_directory(dir, ec)) {
-            const auto group = aurora::texture::load_replacement_directory(dir);
-            PartyBoardMainLog.info("Texture packs in {}: {} replacement(s)", dir.string(), group.registrations.size());
-        }
     }
 #endif
 
