@@ -22,25 +22,29 @@ Tested on one console, in handheld and docked, using the NVK Vulkan driver:
 - Switch button prompts in the game's messages, the system's controller screen (- menu > Input >
   Connect Controllers), a volume setting and higher-resolution shadows.
 - Native 16:9: a wider view, not a stretched one (- menu > Video > Widescreen, on by default).
+  Movies, and the menus they lead into (title screen, mode and file select, credits), keep their
+  4:3 shape so they line up; every other menu fills the screen (- menu > Video > Menus and Movies).
 - Video capture: hold the Capture button. It works when started from the HOME menu icon; from the
   Homebrew Menu it depends on the game used to open it.
 - Up to four controllers, with rumble and a strength setting: Pro Controller, Joy-Con in pairs or
   held sideways, and the original GameCube controller through the official adapter. Button prompts
   follow the controller of the player whose turn it is.
 - The system's controller screen opens when a controller connects or disconnects, when Joy-Con
-  come off or go onto the console, and when docking or undocking changes the controllers.
+  come off or go onto the console, and when docking or undocking changes the controllers. In
+  handheld mode, detached Joy-Con can join as more players, and putting one back returns to
+  handheld play.
 - Internal resolution set separately for handheld and docked, and an optional faster GPU profile in
   handheld (460.8 MHz, one of the console's own profiles).
-- HD texture packs in Dolphin's format, in `sd:/switch/partyboard/textures/`.
+- HD texture packs in Dolphin's format, in `sd:/switch/partyboard/textures/`, used when docked by
+  default (- menu > Video > HD Textures: Off, Docked Only or Always).
+- European discs show their own text in every screen, in the language chosen.
 - Memory card backups at each launch (`user/backups/`), the logs of the last runs (`logs/`), and a
   notice when a new version is out.
 
 Known problems:
 
-- One crash while loading the disc has been seen once, on launch. If the game closes with an error, launch it again and please report it with the files listed below.
-- The first launch, and the first time each new screen appears, can pause while shaders compile.
-- The "Quick Transform" setting of the Party Board preset has no effect yet.
-- In 16:9, menu backgrounds and movies (4:3 pictures) keep their shape with side bars by default; - menu > Video > Menus and Movies can stretch or enlarge them instead. Report anything that shows at the screen edges and should not.
+- The first launch, and the first time each new screen appears, can pause briefly while shaders
+  compile.
 
 ## Install
 

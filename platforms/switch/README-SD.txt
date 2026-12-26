@@ -27,7 +27,8 @@ Notes
   sd:/atmosphere/crash_reports. The logs of the last runs are kept in logs/ (partyboard-log-1.txt
   is the previous run), so a crash log is still there after launching again.
 - HD textures: a texture pack in Dolphin's format goes in sd:/switch/partyboard/textures/ (its
-  folders as they come, as in Dolphin's Load/Textures folder).
+  folders as they come, as in Dolphin's Load/Textures folder). By default they are used when
+  docked only, where they hold 60 fps; - menu > Video > HD Textures can use them always or never.
 - At startup the game asks GitHub whether a newer version is out (turn it off in the - menu >
   Interface > Check for Updates).
 - Controls: A confirms, B cancels (by Switch label); X/Y by label; R = Z; ZL/ZR = analog L/R;
@@ -39,4 +40,5 @@ Notes
   slowly, lower it.
 - The picture is native 16:9 (a wider view, not stretched). For the original 4:3 picture, turn off
   - menu > Video > Widescreen. Menu backgrounds and movies are 4:3 pictures: - menu > Video > Menus
-  and Movies shows them in their own shape (default), stretched, or enlarged to fill the screen.
+  and Movies. Auto (default): movies and the menus they lead into keep their shape with side bars,
+  every other menu fills the screen. Or all in their own shape, stretched, or enlarged.
