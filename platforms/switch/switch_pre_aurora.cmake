@@ -15,6 +15,10 @@ endforeach()
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
+# newlib has no librt. Abseil links -lrt if find_library(LIBRT rt) finds anything, and a stray
+# librt.a in portlibs (or a stale cache entry) then breaks the final link.
+set(LIBRT "LIBRT-NOTFOUND" CACHE FILEPATH "newlib has no librt" FORCE)
+
 # Archive and link through a response file: the MSYS host would otherwise hit Windows' command
 # length limit starting the native devkitA64 tools (Dawn's archive, the final link).
 if (CMAKE_HOST_SYSTEM_NAME MATCHES "MSYS|MINGW|Windows")
