@@ -179,17 +179,20 @@ int mp4_switch_controller_count(void)
     return count;
 }
 
-// Which Joy-Con sit on the console's rails, in handheld mode (0 if none, or docked), as device type
+// Which Joy-Con sit on the console's rails (0 if none), as device type
 // bits. The handheld state's attributes do not say (both on the rails reads 0x3), and with only one
 // there the handheld style is gone; the device type still names the halves.
-static u32 rail_joycons(void)
+static u32 rail_joycons_any_mode(void)
 {
-    if (appletGetOperationMode() != AppletOperationMode_Handheld)
-        return 0;
     return hidGetNpadDeviceType(HidNpadIdType_Handheld)
         & (HidDeviceTypeBits_HandheldLeft | HidDeviceTypeBits_HandheldRight | HidDeviceTypeBits_HandheldLarkHvcLeft
            | HidDeviceTypeBits_HandheldLarkHvcRight | HidDeviceTypeBits_HandheldLarkNesLeft
            | HidDeviceTypeBits_HandheldLarkNesRight);
+}
+
+int mp4_switch_docked(void)
+{
+    return appletGetOperationMode() == AppletOperationMode_Console;
 }
 
 // How many players were playing when the screen was asked for (Settings asks for every player).
@@ -202,14 +205,16 @@ int mp4_switch_show_controllers(void)
     HidLaControllerSupportArg arg;
     hidLaCreateControllerSupportArg(&arg);
     arg.hdr.player_count_min = 1;
-    // The system takes Joy-Con on the console only on a one-player screen: with more players it
-    // asks to detach them. So when one player is playing with a Joy-Con on the console it is a
-    // screen for one, which also asks for the other Joy-Con when only one is there.
-    arg.hdr.player_count_max = rail_joycons() != 0 && s_screenPlayers <= 1 ? 1 : 4;
+    // The system takes Joy-Con on the console only on its single-player screen: any other screen,
+    // even one for a single player, asks to detach them. So one player in handheld mode gets that
+    // screen, which takes the console's Joy-Con, a pair held together or a single Joy-Con.
+    const bool single = appletGetOperationMode() == AppletOperationMode_Handheld && s_screenPlayers <= 1;
+    arg.hdr.player_count_max = single ? 1 : 4;
     s_screenPlayers = 4;
     arg.hdr.enable_take_over_connection = 1;
     arg.hdr.enable_left_justify = 1;
     arg.hdr.enable_permit_joy_dual = 1;
+    arg.hdr.enable_single_mode = single;
     const Result rc = hidLaShowControllerSupport(NULL, &arg);
     // Leaving the screen with B ends it without a result, which libnx reports as LibAppletBadExit.
     if (rc == MAKERESULT(Module_Libnx, LibnxError_LibAppletBadExit))
@@ -219,6 +224,76 @@ int mp4_switch_show_controllers(void)
     return R_SUCCEEDED(rc);
 }
 
+// The GPU's fastest handheld clock, 460.8 MHz: one of the console's own handheld profiles (as gcNX
+// uses), not an overclock. Docked, the console already runs the GPU faster and sets it itself.
+#define MP4_SWITCH_HANDHELD_GPU_HZ 460800000u
+
+static bool s_gpuBoostWanted;
+static bool s_gpuBoosted;
+static bool s_bootDone;
+static u32 s_gpuRateBefore;
+static ClkrstSession s_gpuClock;
+static bool s_gpuClockOpen;
+static u64 s_gpuCheckAt;
+
+// Keeps the handheld GPU clock at 460.8 MHz while wanted. The console resets it when its
+// performance profile changes (docking, the boot's CPU boost ending), so it is checked again
+// every couple of seconds.
+static void gpu_boost_update(bool force)
+{
+    const u64 now = armGetSystemTick();
+    if (!force && armTicksToNs(now - s_gpuCheckAt) < 2000000000ull)
+        return;
+    s_gpuCheckAt = now;
+    if (!s_bootDone)
+        return;
+
+    const bool handheld = appletGetOperationMode() == AppletOperationMode_Handheld;
+    const bool want = s_gpuBoostWanted && handheld;
+    if (!handheld)
+        s_gpuBoosted = false; // the docked profile replaced ours
+    if (!want && !s_gpuBoosted)
+        return;
+    if (!s_gpuClockOpen)
+    {
+        if (!hosversionAtLeast(8, 0, 0) || R_FAILED(clkrstInitialize()))
+            return;
+        if (R_FAILED(clkrstOpenSession(&s_gpuClock, PcvModuleId_GPU, 3)))
+        {
+            clkrstExit();
+            return;
+        }
+        s_gpuClockOpen = true;
+    }
+
+    u32 hz = 0;
+    if (R_FAILED(clkrstGetClockRate(&s_gpuClock, &hz)))
+        return;
+    if (want && hz < MP4_SWITCH_HANDHELD_GPU_HZ)
+    {
+        if (!s_gpuBoosted)
+            s_gpuRateBefore = hz;
+        if (R_SUCCEEDED(clkrstSetClockRate(&s_gpuClock, MP4_SWITCH_HANDHELD_GPU_HZ)) && !s_gpuBoosted)
+        {
+            s_gpuBoosted = true;
+            fprintf(stderr, "[nx] handheld GPU at 460.8 MHz (was %.1f MHz)\n", hz / 1e6);
+        }
+    }
+    else if (!want && s_gpuBoosted)
+    {
+        if (s_gpuRateBefore != 0)
+            clkrstSetClockRate(&s_gpuClock, s_gpuRateBefore);
+        s_gpuBoosted = false;
+        fprintf(stderr, "[nx] handheld GPU back to %.1f MHz\n", s_gpuRateBefore / 1e6);
+    }
+}
+
+void mp4_switch_set_handheld_gpu_boost(int on)
+{
+    s_gpuBoostWanted = on != 0;
+    gpu_boost_update(true);
+}
+
 void mp4_switch_boot_done(void)
 {
     static int done;
@@ -226,6 +301,8 @@ void mp4_switch_boot_done(void)
         return;
     done = 1;
     appletSetCpuBoostMode(ApmCpuBoostMode_Normal);
+    s_bootDone = true;
+    gpu_boost_update(true);
 }
 
 // Tint's recursive resolver and Dawn's error paths need more than newlib's default thread stack.
@@ -265,6 +342,14 @@ __attribute__((noreturn)) void abort(void)
 void userAppExit(void)
 {
     appletSetCpuBoostMode(ApmCpuBoostMode_Normal);
+    if (s_gpuClockOpen)
+    {
+        // Hand the console back the clock it had.
+        s_gpuBoostWanted = false;
+        gpu_boost_update(true);
+        clkrstCloseSession(&s_gpuClock);
+        clkrstExit();
+    }
     fflush(NULL);
     romfsExit();
     if (s_nxlink >= 0)
@@ -411,6 +496,8 @@ static void check_controllers_lost(void)
     const bool modeChanged = !resumed && s_lastMode != mode && s_modeChangedAt != 0;
     if (s_lastMode != mode || s_modeChangedAt == 0)
     {
+        if (s_modeChangedAt != 0)
+            mp4_switch_mode_changed();
         s_lastMode = mode;
         s_modeChangedAt = now;
     }
@@ -421,8 +508,12 @@ static void check_controllers_lost(void)
         s_padReason = NULL; // the Joy-Con went back on the console: handheld play goes on
     if (!resumed && handheldMode && s_handheldAttached && !attached)
         pad_changed("Joy-Con taken off the console", now, players);
+    // The Joy-Con leave handheld play a moment before the console reports the dock: that was docking.
+    static const char kDocked[] = "docked while playing on the console's Joy-Con";
+    if (modeChanged && !handheldMode && s_padReason != NULL && strcmp(s_padReason, "Joy-Con taken off the console") == 0)
+        s_padReason = kDocked;
     if (modeChanged && !handheldMode && s_handheldAttached)
-        pad_changed("docked while playing on the console's Joy-Con", now, players);
+        pad_changed(kDocked, now, players);
     s_handheldAttached = attached;
 
     for (i = 0; i < MP4_SWITCH_PLAYERS; i++)
@@ -435,12 +526,13 @@ static void check_controllers_lost(void)
         s_padParts[i] = parts;
     }
 
-    // Putting the Joy-Con back on the console takes a few seconds for the second one: wait for it.
-    const u64 wait = rail_joycons() != 0 ? 4000000000ull : 1000000000ull;
+    // Putting the Joy-Con back on the console takes a few seconds for the second one, and the console
+    // may be on its way out of the dock: wait for both.
+    const u64 wait = rail_joycons_any_mode() != 0 ? 4000000000ull : 1000000000ull;
     if (s_padReason != NULL && !settling && armTicksToNs(now - s_padChangedAt) >= wait)
     {
         fprintf(stderr, "[nx] %s; opening the controller screen (players %d, on the rails: 0x%x)\n", s_padReason,
-                s_padPlayers, (unsigned)rail_joycons());
+                s_padPlayers, (unsigned)rail_joycons_any_mode());
         s_padReason = NULL;
         s_screenPlayers = s_padPlayers;
         mp4_switch_show_controllers();
@@ -454,6 +546,7 @@ void mp4_switch_frame_done(void)
     const u64 now = armGetSystemTick();
     s_frameStart = now;
     check_controllers_lost();
+    gpu_boost_update(false);
     if (s_nxlink < 0 && s_logFile == NULL)
         return;
     if (s_windowStart == 0)

@@ -2,6 +2,9 @@
 #include "port/config.hpp"
 #include "port/widescreen.h"
 #include <dolphin/gx/GXAurora.h>
+#include <dolphin/vi.h>
+#include <cstdio>
+#include <string>
 #ifdef __SWITCH__
 #include "nx_platform.h"
 #endif
@@ -47,10 +50,13 @@ UserSettings g_userSettings = {
         .enableAchievementToasts {"game.enableAchievementToasts", true},
         .enableControllerToasts {"game.enableControllerToasts", true},
         .switchButtonPrompts {"game.switchButtonPrompts", true},
+        .rumbleStrength {"game.rumbleStrength", 100},
+        .handheldGpuBoost {"game.handheldGpuBoost", true},
         .switchSystemLanguage {"game.switchSystemLanguage", true},
 
         // Graphics
         .internalResolutionScale {"game.internalResolutionScale", 0},
+        .internalResolutionScaleDocked {"game.internalResolutionScaleDocked", 0},
         .shadowResolutionMultiplier {"game.shadowResolutionMultiplier", 1},
 
         // Audio
@@ -97,6 +103,20 @@ UserSettings& getSettings() {
     return g_userSettings;
 }
 
+void applyInternalResolution() {
+    int scale = g_userSettings.game.internalResolutionScale.getValue();
+#ifdef __SWITCH__
+    if (mp4_switch_docked()) {
+        scale = g_userSettings.game.internalResolutionScaleDocked.getValue();
+    }
+#endif
+    VISetFrameBufferScale(static_cast<float>(scale));
+#ifdef __SWITCH__
+    printf("[nx] internal resolution %s: %s\n", mp4_switch_docked() ? "docked" : "handheld",
+           scale <= 0 ? "auto" : (std::to_string(scale) + "x").c_str());
+#endif
+}
+
 void applyAspect() {
     const bool wide = g_userSettings.video.widescreen.getValue();
     PartyBoard_SetWidescreen(wide);
@@ -140,10 +160,13 @@ void registerSettings() {
     Register(g_userSettings.game.enableQuickTransform);
     Register(g_userSettings.game.pauseOnFocusLost);
     Register(g_userSettings.game.internalResolutionScale);
+    Register(g_userSettings.game.internalResolutionScaleDocked);
     Register(g_userSettings.game.shadowResolutionMultiplier);
     Register(g_userSettings.game.enableAchievementToasts);
     Register(g_userSettings.game.enableControllerToasts);
     Register(g_userSettings.game.switchButtonPrompts);
+    Register(g_userSettings.game.rumbleStrength);
+    Register(g_userSettings.game.handheldGpuBoost);
     Register(g_userSettings.game.switchSystemLanguage);
     Register(g_userSettings.game.enableTurboKeybind);
     Register(g_userSettings.game.speedrunMode);
@@ -205,3 +228,10 @@ bool partyboard_settings_unlock_bowsers_gnarly_party(void)
     return partyboard::getSettings().game.unlockBowsersGnarlyParty.getValue();
 }
 }
+
+#ifdef __SWITCH__
+// Called by the Switch layer when the console docks or undocks.
+extern "C" void mp4_switch_mode_changed(void) {
+    partyboard::applyInternalResolution();
+}
+#endif

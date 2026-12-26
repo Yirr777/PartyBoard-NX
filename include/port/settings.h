@@ -86,10 +86,16 @@ struct UserSettings {
         ConfigVar<bool> enableAchievementToasts;
         ConfigVar<bool> enableControllerToasts;
         ConfigVar<bool> switchButtonPrompts;
+        // Controller rumble strength, 0-100 (Switch).
+        ConfigVar<int> rumbleStrength;
+        // Switch: the GPU's fastest handheld clock (460.8 MHz) in handheld mode.
+        ConfigVar<bool> handheldGpuBoost;
         ConfigVar<bool> switchSystemLanguage;
 
         // Graphics
         ConfigVar<int> internalResolutionScale;
+        // On Switch, internalResolutionScale is for handheld mode and this one for docked.
+        ConfigVar<int> internalResolutionScaleDocked;
         ConfigVar<int> shadowResolutionMultiplier;
 
         // Audio
@@ -131,6 +137,9 @@ UserSettings& getSettings();
 
 // Applies video.widescreen and video.lockAspectRatio: the viewport policy and the game's 16:9 view.
 void applyAspect();
+
+// Applies the internal resolution for the current mode (on Switch, handheld or docked).
+void applyInternalResolution();
 
 // The language the game starts in: on Switch, the console's language unless one was picked.
 GameLanguage effectiveLanguage();

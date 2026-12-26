@@ -609,13 +609,39 @@ SettingsWindow::SettingsWindow(bool prelaunch)
         graphics_tuner_control(*this, leftPane, rightPane, getSettings().game.internalResolutionScale,
             GraphicsTunerProps {
                 .option = GraphicsOption::InternalResolution,
+#ifdef __SWITCH__
+                .title = "Internal Resolution (Handheld)",
+                .helpText = kInternalResolutionHelpText + "<br/><br/>Used in handheld mode. Docked mode has its own setting.",
+                .valueMin = 0,
+                .valueMax = 2,
+#else
                 .title = "Internal Resolution",
                 .helpText = kInternalResolutionHelpText,
                 .valueMin = 0,
                 .valueMax = 12,
+#endif
                 .defaultValue = 0,
             },
             mPrelaunch);
+#ifdef __SWITCH__
+        graphics_tuner_control(*this, leftPane, rightPane, getSettings().game.internalResolutionScaleDocked,
+            GraphicsTunerProps {
+                .option = GraphicsOption::InternalResolutionDocked,
+                .title = "Internal Resolution (Docked)",
+                .helpText = kInternalResolutionHelpText + "<br/><br/>Used when the console is docked. It changes on its own when you dock or undock.",
+                .valueMin = 0,
+                .valueMax = 3,
+                .defaultValue = 0,
+            },
+            mPrelaunch);
+        config_bool_select(leftPane, rightPane, getSettings().game.handheldGpuBoost,
+            {
+                .key = "Faster GPU in Handheld",
+                .helpText = "In handheld mode, run the GPU at 460.8 MHz, the fastest of the console's own handheld "
+                            "speeds (not an overclock). Smoother at higher resolutions, at some cost in battery.",
+                .onChange = [](bool on) { mp4_switch_set_handheld_gpu_boost(on); },
+            });
+#endif
         graphics_tuner_control(*this, leftPane, rightPane, getSettings().game.shadowResolutionMultiplier,
             GraphicsTunerProps {
                 .option = GraphicsOption::ShadowResolution,
@@ -652,6 +678,29 @@ SettingsWindow::SettingsWindow(bool prelaunch)
             rightPane, [](Pane &pane) {
                 pane.clear();
                 pane.add_text("Open the Switch's controller screen to pair controllers or change their order.");
+            });
+        leftPane.register_control(leftPane.add_select_button({
+                                      .key = "Rumble Strength",
+                                      .getValue =
+                                          [] {
+                                              const int value = getSettings().game.rumbleStrength.getValue();
+                                              return Rml::String(value == 0 ? "Off" : fmt::format("{}%", value));
+                                          },
+                                  }),
+            rightPane, [](Pane &pane) {
+                pane.clear();
+                pane.add_text("How strongly controllers rumble. A GameCube controller's motor is either on or off, so for it only Off makes a difference.");
+                for (int value = 100; value >= 0; value -= 10) {
+                    pane.add_button({
+                                        .text = value == 0 ? Rml::String("Off") : Rml::String(fmt::format("{}%", value)),
+                                        .isSelected = [value] { return getSettings().game.rumbleStrength.getValue() == value; },
+                                    })
+                        .on_pressed([value] {
+                            getSettings().game.rumbleStrength.setValue(value);
+                            S3_SwitchSetRumbleStrength(value);
+                            config::Save();
+                        });
+                }
             });
 #endif
         leftPane.register_control(
@@ -827,7 +876,8 @@ SettingsWindow::SettingsWindow(bool prelaunch)
             {
                 .key = "Switch Button Prompts",
                 .helpText = "Show Switch buttons in the game's prompts instead of the GameCube ones. "
-                            "With a GameCube controller as player 1, the GameCube buttons are always shown.",
+                            "A GameCube controller gets GameCube buttons: on a board, for the player whose turn it is; "
+                            "elsewhere, for player 1.",
             });
 #endif
 #if PARTY_BOARD_CAN_OPEN_DATA_FOLDER

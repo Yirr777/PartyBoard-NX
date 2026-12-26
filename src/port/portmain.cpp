@@ -537,7 +537,11 @@ extern "C" int port_main(int argc, char* argv[]) {
     partyboard::applyAspect();
     // prevent board from going black intermittently for a few frames
     AuroraSetDrawsBlocking(true);
-    VISetFrameBufferScale(partyboard::getSettings().game.internalResolutionScale.getValue());
+    partyboard::applyInternalResolution();
+#ifdef __SWITCH__
+    S3_SwitchSetRumbleStrength(partyboard::getSettings().game.rumbleStrength.getValue());
+    mp4_switch_set_handheld_gpu_boost(partyboard::getSettings().game.handheldGpuBoost.getValue());
+#endif
 
     // TODO PC
     // partyboard::audio::SetMasterVolume(partyboard::getSettings().audio.masterVolume / 100.0f);

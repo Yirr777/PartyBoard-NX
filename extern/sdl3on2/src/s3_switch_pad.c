@@ -332,8 +332,20 @@ static void S3_SwitchSendVibration(S3_SwitchPad* pad, const HidVibrationValue* v
     }
 }
 
+// The player's rumble strength, 0 to 100 percent (S3_SwitchSetRumbleStrength).
+static int s3_rumble_percent = 100;
+
+// Scales every controller's rumble; 0 turns it off, a GameCube controller's motor included.
+void S3_SwitchSetRumbleStrength(int percent)
+{
+    s3_rumble_percent = percent < 0 ? 0 : percent > 100 ? 100 : percent;
+}
+
 static void S3_SwitchVibrate(S3_SwitchPad* pad, Uint16 low_frequency_rumble, Uint16 high_frequency_rumble)
 {
+    low_frequency_rumble = (Uint16)((Uint32)low_frequency_rumble * (Uint32)s3_rumble_percent / 100u);
+    high_frequency_rumble = (Uint16)((Uint32)high_frequency_rumble * (Uint32)s3_rumble_percent / 100u);
+
     // The bands' resting frequencies, which SDL3 uses too.
     HidVibrationValue value;
     // Aurora drives a GameCube controller's motor as SDL3 drives the adapter's: (1, 1) starts it,

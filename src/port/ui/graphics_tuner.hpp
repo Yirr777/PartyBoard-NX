@@ -43,6 +43,8 @@ private:
 
 enum class GraphicsOption {
     InternalResolution,
+    // On Switch: InternalResolution is the handheld one, this the docked one.
+    InternalResolutionDocked,
     ShadowResolution,
 };
 

@@ -41,6 +41,8 @@ namespace {
         switch (option) {
             case GraphicsOption::InternalResolution:
                 return getSettings().game.internalResolutionScale.getValue();
+            case GraphicsOption::InternalResolutionDocked:
+                return getSettings().game.internalResolutionScaleDocked.getValue();
             case GraphicsOption::ShadowResolution:
                 return getSettings().game.shadowResolutionMultiplier.getValue();
         }
@@ -52,7 +54,11 @@ namespace {
         switch (option) {
             case GraphicsOption::InternalResolution:
                 getSettings().game.internalResolutionScale.setValue(value);
-                VISetFrameBufferScale(static_cast<float>(value));
+                applyInternalResolution();
+                break;
+            case GraphicsOption::InternalResolutionDocked:
+                getSettings().game.internalResolutionScaleDocked.setValue(value);
+                applyInternalResolution();
                 break;
             case GraphicsOption::ShadowResolution:
                 getSettings().game.shadowResolutionMultiplier.setValue(value);
@@ -172,6 +178,12 @@ Rml::String format_graphics_setting_value(GraphicsOption option, int value)
                 return fmt::format("{}× ({}×{})", value, width, height);
             }
         }
+        case GraphicsOption::InternalResolutionDocked:
+            // The scale multiplies the game's 480-line picture; Auto renders at the TV output's size.
+            if (value <= 0) {
+                return "Auto (1080p)";
+            }
+            return fmt::format("{}× ({}p)", value, 480 * value);
         case GraphicsOption::ShadowResolution:
             return fmt::format("{}×", value);
     }
