@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include <switch.h>
+#include <arpa/inet.h>
 
 #include "nx_platform.h"
 
@@ -64,6 +65,24 @@ void userAppInit(void)
     if (R_SUCCEEDED(socketInitializeDefault()))
     {
         s_nxlink = nxlinkStdio();
+        if (s_nxlink < 0)
+        {
+            // Launched from hbmenu, not netloader: the log can still go to a PC whose address is in
+            // nxlink_host.txt, which listens on nxlink's port (28771), so a test build can be copied
+            // over USB instead of sent over Wi-Fi.
+            FILE *host = fopen("sdmc:/switch/partyboard/nxlink_host.txt", "r");
+            if (host != NULL)
+            {
+                char address[64] = {0};
+                if (fgets(address, sizeof address, host) != NULL)
+                {
+                    address[strcspn(address, " \r\n")] = '\0';
+                    if (inet_aton(address, &__nxlink_host))
+                        s_nxlink = nxlinkStdio();
+                }
+                fclose(host);
+            }
+        }
         if (s_nxlink < 0)
             socketExit();
     }
@@ -160,6 +179,22 @@ int mp4_switch_controller_count(void)
     return count;
 }
 
+// Which Joy-Con sit on the console's rails, in handheld mode (0 if none, or docked), as device type
+// bits. The handheld state's attributes do not say (both on the rails reads 0x3), and with only one
+// there the handheld style is gone; the device type still names the halves.
+static u32 rail_joycons(void)
+{
+    if (appletGetOperationMode() != AppletOperationMode_Handheld)
+        return 0;
+    return hidGetNpadDeviceType(HidNpadIdType_Handheld)
+        & (HidDeviceTypeBits_HandheldLeft | HidDeviceTypeBits_HandheldRight | HidDeviceTypeBits_HandheldLarkHvcLeft
+           | HidDeviceTypeBits_HandheldLarkHvcRight | HidDeviceTypeBits_HandheldLarkNesLeft
+           | HidDeviceTypeBits_HandheldLarkNesRight);
+}
+
+// How many players were playing when the screen was asked for (Settings asks for every player).
+static int s_screenPlayers = 4;
+
 int mp4_switch_show_controllers(void)
 {
     // The system's controller screen, for up to the game's four players. It suspends the game the
@@ -167,7 +202,11 @@ int mp4_switch_show_controllers(void)
     HidLaControllerSupportArg arg;
     hidLaCreateControllerSupportArg(&arg);
     arg.hdr.player_count_min = 1;
-    arg.hdr.player_count_max = 4;
+    // The system takes Joy-Con on the console only on a one-player screen: with more players it
+    // asks to detach them. So when one player is playing with a Joy-Con on the console it is a
+    // screen for one, which also asks for the other Joy-Con when only one is there.
+    arg.hdr.player_count_max = rail_joycons() != 0 && s_screenPlayers <= 1 ? 1 : 4;
+    s_screenPlayers = 4;
     arg.hdr.enable_take_over_connection = 1;
     arg.hdr.enable_left_justify = 1;
     arg.hdr.enable_permit_joy_dual = 1;
@@ -283,10 +322,138 @@ void mp4_switch_frame_work_done(void)
         s_workMax = work;
 }
 
+// As Switch games do, the system's controller screen opens by itself when a controller in use goes
+// away: a Joy-Con taken off the console in handheld mode, a player's controller disconnected
+// (turned off, out of battery or range), or a Joy-Con pair losing a half. There a lone Joy-Con can
+// be registered sideways with SL + SR. Docking ends handheld input by changing the operation mode,
+// and controllers drop while the game is suspended, so those do not count.
+#define MP4_SWITCH_PLAYERS 4
+
+// The controller's attributes (HidNpadAttribute), or 0 if nothing is connected.
+static u32 npad_attributes(HidNpadIdType id)
+{
+    const u32 styles = hidGetNpadStyleSet(id);
+    HidNpadCommonState state;
+    size_t count = 0;
+    if (styles & HidNpadStyleTag_NpadGc)
+    {
+        HidNpadGcState gc;
+        if (hidGetNpadStatesGc(id, &gc, 1) != 0)
+            return (gc.attributes & HidNpadAttribute_IsConnected) ? gc.attributes : 0;
+        return 0;
+    }
+    if (styles & HidNpadStyleTag_NpadFullKey)
+        count = hidGetNpadStatesFullKey(id, &state, 1);
+    else if (styles & HidNpadStyleTag_NpadHandheld)
+        count = hidGetNpadStatesHandheld(id, &state, 1);
+    else if (styles & HidNpadStyleTag_NpadJoyDual)
+        count = hidGetNpadStatesJoyDual(id, &state, 1);
+    else if (styles & HidNpadStyleTag_NpadJoyLeft)
+        count = hidGetNpadStatesJoyLeft(id, &state, 1);
+    else if (styles & HidNpadStyleTag_NpadJoyRight)
+        count = hidGetNpadStatesJoyRight(id, &state, 1);
+    return count != 0 && (state.attributes & HidNpadAttribute_IsConnected) ? state.attributes : 0;
+}
+
+// Connected halves of a Joy-Con pair (0 to 2), or 1 for any other controller, 0 for none.
+static int npad_parts(HidNpadIdType id)
+{
+    const u32 attributes = npad_attributes(id);
+    if (attributes == 0)
+        return 0;
+    if ((hidGetNpadStyleSet(id) & HidNpadStyleTag_NpadJoyDual) && !(hidGetNpadStyleSet(id) & HidNpadStyleTag_NpadFullKey))
+        return !!(attributes & HidNpadAttribute_IsLeftConnected) + !!(attributes & HidNpadAttribute_IsRightConnected);
+    return 1;
+}
+
+static int s_padParts[MP4_SWITCH_PLAYERS];
+static bool s_handheldAttached;
+static u64 s_lastPadCheck;
+// What changed the controllers, and when. The screen opens a moment later: a Joy-Con put back on
+// the console leaves its player slot a moment before it joins handheld input, and a pair joins
+// one half at a time.
+static const char *s_padReason;
+static u64 s_padChangedAt;
+static int s_padPlayers; // players before the change
+// Docking and undocking connect and drop controllers (a GameCube adapter lives on the dock) over
+// a few seconds: the screen waits for that to settle, then opens if a player gained or lost one.
+static AppletOperationMode s_lastMode;
+static u64 s_modeChangedAt;
+
+static void pad_changed(const char *reason, u64 now, int players)
+{
+    if (s_padReason != NULL)
+        return;
+    s_padReason = reason;
+    s_padChangedAt = now;
+    s_padPlayers = players;
+}
+
+// Opens the system's controller screen when the game's controllers change, as Switch games do: a
+// controller connected or disconnected, a Joy-Con taken off the console or a pair split, or the
+// console docked with nothing to play with.
+static void check_controllers_lost(void)
+{
+    const u64 now = armGetSystemTick();
+    const bool resumed = s_lastPadCheck == 0 || armTicksToNs(now - s_lastPadCheck) > 500000000ull;
+    const AppletOperationMode mode = appletGetOperationMode();
+    const bool handheldMode = mode == AppletOperationMode_Handheld;
+    int i;
+    s_lastPadCheck = now;
+
+    if (resumed)
+        s_padReason = NULL;
+
+    int players = s_handheldAttached ? 1 : 0;
+    for (i = 0; i < MP4_SWITCH_PLAYERS; i++)
+        players += s_padParts[i] != 0;
+
+    const bool modeChanged = !resumed && s_lastMode != mode && s_modeChangedAt != 0;
+    if (s_lastMode != mode || s_modeChangedAt == 0)
+    {
+        s_lastMode = mode;
+        s_modeChangedAt = now;
+    }
+    const bool settling = armTicksToNs(now - s_modeChangedAt) < 3000000000ull;
+
+    const bool attached = handheldMode && npad_attributes(HidNpadIdType_Handheld) != 0;
+    if (attached && !s_handheldAttached && s_padReason != NULL && players <= 1)
+        s_padReason = NULL; // the Joy-Con went back on the console: handheld play goes on
+    if (!resumed && handheldMode && s_handheldAttached && !attached)
+        pad_changed("Joy-Con taken off the console", now, players);
+    if (modeChanged && !handheldMode && s_handheldAttached)
+        pad_changed("docked while playing on the console's Joy-Con", now, players);
+    s_handheldAttached = attached;
+
+    for (i = 0; i < MP4_SWITCH_PLAYERS; i++)
+    {
+        const int parts = npad_parts((HidNpadIdType)(HidNpadIdType_No1 + i));
+        if (!resumed && parts < s_padParts[i])
+            pad_changed(parts == 0 ? "a player's controller disconnected" : "a Joy-Con pair lost a half", now, players);
+        else if (!resumed && parts != 0 && s_padParts[i] == 0)
+            pad_changed("a controller connected", now, players);
+        s_padParts[i] = parts;
+    }
+
+    // Putting the Joy-Con back on the console takes a few seconds for the second one: wait for it.
+    const u64 wait = rail_joycons() != 0 ? 4000000000ull : 1000000000ull;
+    if (s_padReason != NULL && !settling && armTicksToNs(now - s_padChangedAt) >= wait)
+    {
+        fprintf(stderr, "[nx] %s; opening the controller screen (players %d, on the rails: 0x%x)\n", s_padReason,
+                s_padPlayers, (unsigned)rail_joycons());
+        s_padReason = NULL;
+        s_screenPlayers = s_padPlayers;
+        mp4_switch_show_controllers();
+        // The screen changes the controllers: start over from what it leaves.
+        s_lastPadCheck = 0;
+    }
+}
+
 void mp4_switch_frame_done(void)
 {
     const u64 now = armGetSystemTick();
     s_frameStart = now;
+    check_controllers_lost();
     if (s_nxlink < 0 && s_logFile == NULL)
         return;
     if (s_windowStart == 0)

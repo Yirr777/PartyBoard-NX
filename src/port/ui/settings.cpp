@@ -827,7 +827,7 @@ SettingsWindow::SettingsWindow(bool prelaunch)
             {
                 .key = "Switch Button Prompts",
                 .helpText = "Show Switch buttons in the game's prompts instead of the GameCube ones. "
-                            "Takes effect the next time Party Board starts.",
+                            "With a GameCube controller as player 1, the GameCube buttons are always shown.",
             });
 #endif
 #if PARTY_BOARD_CAN_OPEN_DATA_FOLDER

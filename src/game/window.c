@@ -7,6 +7,7 @@
 #include "game/disp.h"
 #include "game/dvd.h"
 #include "game/memory.h"
+#include "game/object.h"
 #include "game/pad.h"
 #include "game/process.h"
 #include "game/sprite.h"
@@ -27,13 +28,85 @@
 
 _Bool partyboard_settings_switch_button_prompts(void);
 
-// Replaces the GameCube button glyphs of the window icon atlas with Switch ones. The game's glyphs
-// are C8 (paletted, 1 byte per pixel) and ours are RGB5A3, so each frame gets a buffer of its own
-// and a new format. The atlas is read once and locked, so the old data is simply left behind.
-static void WinSwitchButtonPrompts(ANIMDATA *anim)
+// The window icon atlas keeps both sets of button glyphs: the game's GameCube ones and our Switch
+// ones. WinButtonPromptsUpdate shows the GameCube glyphs when WinButtonPromptsPort's controller is a GameCube one
+// or the Switch Button Prompts setting is off, and the Switch ones otherwise. The game's glyphs are
+// C8 (paletted, 1 byte per pixel) and ours are RGB5A3, so a swap changes the format too.
+typedef struct {
+    void *data;
+    void *palData;
+    u32 dataSize;
+    u8 dataFmt;
+} WinIconBmpData;
+
+static ANIMDATA *winIconAnim;
+static WinIconBmpData winIconGameCube[SWITCH_ICON_FRAME_COUNT];
+static WinIconBmpData winIconSwitch[SWITCH_ICON_FRAME_COUNT];
+static s32 winIconShown = -1; // -1 not set up, 0 GameCube glyphs, 1 Switch glyphs
+
+static void WinButtonPromptsSet(ANIMBMP *bmp, const WinIconBmpData *src)
+{
+    s32 j;
+    bmp->data = src->data;
+    bmp->palData = src->palData;
+    bmp->dataSize = src->dataSize;
+    bmp->dataFmt = src->dataFmt;
+    // Texture objects made from the other glyphs.
+    for (j = 0; j < (s32)(sizeof(bmp->texData) / sizeof(bmp->texData[0])); j++) {
+        AnimTexData *tex = &bmp->texData[j];
+        if (tex->tex_initialized) {
+            GXDestroyTexObj(&tex->tex_obj);
+            tex->tex_initialized = FALSE;
+        }
+        if (tex->tlut_initialized) {
+            GXDestroyTlutObj(&tex->tlut_obj);
+            tex->tlut_initialized = FALSE;
+        }
+    }
+}
+
+// Whose controller the glyphs are drawn for. On a board, the player whose turn it is, so in a mixed
+// game each player sees their own buttons; everywhere else (minigames, menus, results) every player
+// sees the same screen, which player 1 runs.
+static s32 WinButtonPromptsPort(void)
+{
+    const s32 player = GWSystem.player_curr;
+    if (omcurovl >= DLL_w01Dll && omcurovl <= DLL_w21Dll && player >= 0 && player < 4 && GWPlayer[player].com == 0
+        && GWPlayer[player].port >= 0 && GWPlayer[player].port < 4) {
+        return GWPlayer[player].port;
+    }
+    return PAD_CHAN0;
+}
+
+static void WinButtonPromptsUpdate(void)
+{
+    s32 want;
+    s32 i;
+    if (winIconAnim == NULL) {
+        return;
+    }
+    want = partyboard_settings_switch_button_prompts() && !PADIsGCAdapter(WinButtonPromptsPort());
+    if (want == winIconShown) {
+        return;
+    }
+    for (i = 0; i < SWITCH_ICON_FRAME_COUNT; i++) {
+        if (winIconSwitch[i].data != NULL) {
+            WinButtonPromptsSet(&winIconAnim->bmp[switch_icon_frames[i].idx], want ? &winIconSwitch[i] : &winIconGameCube[i]);
+        }
+    }
+    winIconShown = want;
+    OSReport("[nx] Button prompts: %s\n", want ? "Switch" : "GameCube");
+}
+
+// Keeps the atlas's GameCube glyphs and makes a buffer for each Switch glyph, once per atlas.
+static void WinButtonPromptsSetup(ANIMDATA *anim)
 {
     s32 i;
-    s32 applied = 0;
+    s32 ready = 0;
+    winIconAnim = NULL;
+    winIconShown = -1;
+    memset(winIconGameCube, 0, sizeof(winIconGameCube));
+    memset(winIconSwitch, 0, sizeof(winIconSwitch));
     if (anim == NULL) {
         return;
     }
@@ -55,13 +128,37 @@ static void WinSwitchButtonPrompts(ANIMDATA *anim)
             continue;
         }
         memcpy(buf, frame->data, size);
-        bmp->data = buf;
-        bmp->palData = NULL;
-        bmp->dataSize = size;
-        bmp->dataFmt = (bmp->dataFmt & ~ANIM_BMP_FMTMASK) | ANIM_BMP_RGB5A3;
-        applied++;
+        winIconGameCube[i].data = bmp->data;
+        winIconGameCube[i].palData = bmp->palData;
+        winIconGameCube[i].dataSize = bmp->dataSize;
+        winIconGameCube[i].dataFmt = bmp->dataFmt;
+        winIconSwitch[i].data = buf;
+        winIconSwitch[i].palData = NULL;
+        winIconSwitch[i].dataSize = size;
+        winIconSwitch[i].dataFmt = (bmp->dataFmt & ~ANIM_BMP_FMTMASK) | ANIM_BMP_RGB5A3;
+        ready++;
     }
-    OSReport("[nx] Switch button prompts: %d of %d frames\n", applied, SWITCH_ICON_FRAME_COUNT);
+    OSReport("[nx] Switch button prompts: %d of %d frames\n", ready, SWITCH_ICON_FRAME_COUNT);
+    winIconAnim = anim;
+    WinButtonPromptsUpdate();
+}
+
+// Before the atlas is freed: puts the game's glyphs back, since the atlas owns those, and frees ours.
+static void WinButtonPromptsRelease(void)
+{
+    s32 i;
+    if (winIconAnim == NULL) {
+        return;
+    }
+    for (i = 0; i < SWITCH_ICON_FRAME_COUNT; i++) {
+        if (winIconSwitch[i].data != NULL) {
+            WinButtonPromptsSet(&winIconAnim->bmp[switch_icon_frames[i].idx], &winIconGameCube[i]);
+            HuMemDirectFree(winIconSwitch[i].data);
+            winIconSwitch[i].data = NULL;
+        }
+    }
+    winIconAnim = NULL;
+    winIconShown = -1;
 }
 #endif
 #endif
@@ -234,9 +331,7 @@ void HuWinInit(s32 mess_data_no)
             anim_data = HuDataReadNum(WIN_ICON_ANM, MEMORY_DEFAULT_NUM);
             iconAnim = HuSprAnimRead(anim_data);
 #ifdef __SWITCH__
-            if (partyboard_settings_switch_button_prompts()) {
-                WinSwitchButtonPrompts(iconAnim);
-            }
+            WinButtonPromptsSetup(iconAnim);
 #endif
             HuSprAnimLock(iconAnim);
         }
@@ -405,6 +500,9 @@ void HuWinAllKill(void)
         fontAnim = 0;
     }
     if (iconAnim != 0) {
+#ifdef __SWITCH__
+        WinButtonPromptsRelease();
+#endif
         HuSprAnimKill(iconAnim);
         iconAnim = 0;
     }
@@ -618,6 +716,9 @@ static void HuWinProc(void)
 
     while (1) {
         HuPrcVSleep();
+#ifdef __SWITCH__
+        WinButtonPromptsUpdate();
+#endif
         window = winData;
         for (i = 0; i < 32; i++, window++) {
             if (window->group != -1 && !(window->attr & 8)) {

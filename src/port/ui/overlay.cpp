@@ -264,8 +264,15 @@ void Overlay::update()
     }
 
     u32 buttonCount;
+#ifdef __SWITCH__
+    // On Switch the system's controller screen opens when a player's controller goes away
+    // (platforms/switch/nx_init.c), and there are no Settings to send the player to.
+    const bool showControllerWarning = false;
+    (void)buttonCount;
+#else
     const bool showControllerWarning = PADGetIndexForPort(PAD_CHAN0) < 0 && PADGetKeyButtonBindings(PAD_CHAN0, &buttonCount) == nullptr
         && dynamic_cast<Window *>(top_document()) == nullptr && dynamic_cast<WindowSmall *>(top_document()) == nullptr;
+#endif
     if (showControllerWarning && mControllerWarning == nullptr) {
         mControllerWarning = create_controller_warning(mDocument);
     }
