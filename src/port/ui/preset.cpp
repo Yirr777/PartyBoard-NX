@@ -30,7 +30,7 @@ namespace {
         s.game.enableAchievementToasts.setValue(true);
         s.game.enableControllerToasts.setValue(true);
         s.game.internalResolutionScale.setValue(0);
-        s.game.shadowResolutionMultiplier.setValue(4);
+        s.game.shadowResolutionMultiplier.setValue(0);
     }
 
 } // namespace

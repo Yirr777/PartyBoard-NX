@@ -65,7 +65,7 @@ UserSettings g_userSettings = {
         // Graphics
         .internalResolutionScale {"game.internalResolutionScale", 0},
         .internalResolutionScaleDocked {"game.internalResolutionScaleDocked", 0},
-        .shadowResolutionMultiplier {"game.shadowResolutionMultiplier", 1},
+        .shadowResolutionMultiplier {"game.shadowResolutionMultiplier", 0}, // 0: Auto
 
         // Audio
 
@@ -267,7 +267,16 @@ bool partyboard_settings_unlock_all_minigames(void)
 
 s32 partyboard_settings_shadow_resolution_multiplier(void)
 {
-    return partyboard::getSettings().game.shadowResolutionMultiplier.getValue();
+    const s32 value = partyboard::getSettings().game.shadowResolutionMultiplier.getValue();
+    if (value > 0) {
+        return value;
+    }
+    // Auto: the original size in handheld, 4x on the TV, where the GPU has room for it.
+#ifdef __SWITCH__
+    return mp4_switch_docked() ? 4 : 1;
+#else
+    return 4;
+#endif
 }
 
 bool partyboard_settings_switch_button_prompts(void)

@@ -141,6 +141,55 @@ void HuTHPSetVolume(s32 left, s32 right)
     THPSimpleSetVolume(left, right);
 }
 
+#if defined(TARGET_PC) && defined(__SWITCH__)
+// The decode runs on core 1 (see mp4_switch_movie_thread_start); the movie process only counts how
+// many frames are due, as it did when it decoded them itself.
+int mp4_switch_movie_thread_start(void (*entry)(void *), void *arg);
+void mp4_switch_movie_thread_join(void);
+void mp4_switch_sleep_ms(unsigned ms);
+
+static volatile s32 s_decodeRequests;
+static volatile s32 s_decodeBusy;
+static volatile s32 s_decodeRun;
+static s32 s_decodeThreadOn;
+
+static void THPDecodeWorker(void *arg)
+{
+    (void)arg;
+    while (__atomic_load_n(&s_decodeRun, __ATOMIC_ACQUIRE)) {
+        s32 result;
+
+        __atomic_store_n(&s_decodeBusy, 1, __ATOMIC_SEQ_CST);
+        if (__atomic_load_n(&s_decodeRequests, __ATOMIC_SEQ_CST) <= 0) {
+            __atomic_store_n(&s_decodeBusy, 0, __ATOMIC_RELEASE);
+            mp4_switch_sleep_ms(1);
+            continue;
+        }
+        result = THPSimpleDecode();
+        if (result == 0 || result == 1) {
+            if (result == 1) {
+                OSReport("Fail to decode video data");
+            }
+            __atomic_sub_fetch(&s_decodeRequests, 1, __ATOMIC_SEQ_CST);
+            __atomic_store_n(&s_decodeBusy, 0, __ATOMIC_RELEASE);
+        } else {
+            // Data or audio space not there yet.
+            __atomic_store_n(&s_decodeBusy, 0, __ATOMIC_RELEASE);
+            mp4_switch_sleep_ms(1);
+        }
+    }
+}
+
+// No decode in flight, and none starts, until requests come again.
+static void THPDecodeQuiesce(void)
+{
+    __atomic_store_n(&s_decodeRequests, 0, __ATOMIC_SEQ_CST);
+    while (__atomic_load_n(&s_decodeBusy, __ATOMIC_SEQ_CST)) {
+        mp4_switch_sleep_ms(1);
+    }
+}
+#endif
+
 static void THPTestProc(void)
 {
     s32 temp_r29;
@@ -183,6 +232,12 @@ static void THPTestProc(void)
     }
     framePeriod = (double) OS_TIMER_CLOCK / frameRate;
     lastFrameTime = OSGetNativeTime();
+#ifdef __SWITCH__
+    s_decodeRequests = 0;
+    s_decodeBusy = 0;
+    s_decodeRun = 1;
+    s_decodeThreadOn = mp4_switch_movie_thread_start(THPDecodeWorker, NULL);
+#endif
 #else
     decodeStackP = HuMemDirectMalloc(HEAP_SYSTEM, THP_DECODE_STACK_SIZE);
     decodeThread = OSSetIdleFunction(THPDecodeFunc, NULL, (decodeStackP + THP_DECODE_STACK_SIZE), THP_DECODE_STACK_SIZE);
@@ -205,10 +260,20 @@ static void THPTestProc(void)
                 THPStat = 4;
                 break;
             case 1:
+#if defined(TARGET_PC) && defined(__SWITCH__)
+                if (s_decodeThreadOn) {
+                    THPDecodeQuiesce();
+                }
+#endif
                 THPSimpleAudioStop();
                 THPSimpleLoadStop();
                 break;
             case 3:
+#if defined(TARGET_PC) && defined(__SWITCH__)
+                if (s_decodeThreadOn) {
+                    THPDecodeQuiesce();
+                }
+#endif
                 THPSimpleAudioStop();
                 THPSimpleLoadStop();
                 while (THPSimplePreLoad(THPLoopF) == 0) {
@@ -241,6 +306,22 @@ static void THPTestProc(void)
             } else {
                 elapsed += delta;
             }
+#ifdef __SWITCH__
+            if (s_decodeThreadOn) {
+                while (elapsed >= framePeriod && decodeCount < 4) {
+                    elapsed -= framePeriod;
+                    decodeCount++;
+                }
+                // Frames the worker has not reached yet still count, up to four behind.
+                if (decodeCount > 0) {
+                    s32 pending = __atomic_add_fetch(&s_decodeRequests, decodeCount, __ATOMIC_SEQ_CST);
+                    if (pending > 4) {
+                        __atomic_sub_fetch(&s_decodeRequests, pending - 4, __ATOMIC_SEQ_CST);
+                    }
+                }
+                decodeCount = 4;
+            }
+#endif
             while (elapsed >= framePeriod && decodeCount < 4) {
                 s32 result = THPSimpleDecode();
                 if (result == 1) {
@@ -271,6 +352,13 @@ static void THPTestProc(void)
 #ifndef TARGET_PC
     OSCancelThread(decodeThread);
     HuMemDirectFree(decodeStackP);
+#elif defined(__SWITCH__)
+    if (s_decodeThreadOn) {
+        THPDecodeQuiesce();
+        __atomic_store_n(&s_decodeRun, 0, __ATOMIC_RELEASE);
+        mp4_switch_movie_thread_join();
+        s_decodeThreadOn = 0;
+    }
 #endif
     THPSimpleAudioStop();
     THPSimpleLoadStop();

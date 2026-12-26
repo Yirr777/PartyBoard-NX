@@ -525,6 +525,28 @@ void mp4_switch_audio_thread_join(void)
     threadClose(&s_audioThread);
 }
 
+// THP movie decoding (thpmain.c). The GameCube decoded movies in an idle thread beside the game;
+// here the decoder gets core 1, so a 640x480 frame no longer costs the game thread its 16 ms.
+static Thread s_movieThread;
+
+int mp4_switch_movie_thread_start(void (*entry)(void*), void* arg)
+{
+    if (R_FAILED(threadCreate(&s_movieThread, entry, arg, NULL, 0x100000, 0x2C, 1)))
+        return 0;
+    if (R_FAILED(threadStart(&s_movieThread)))
+    {
+        threadClose(&s_movieThread);
+        return 0;
+    }
+    return 1;
+}
+
+void mp4_switch_movie_thread_join(void)
+{
+    threadWaitForExit(&s_movieThread);
+    threadClose(&s_movieThread);
+}
+
 void mp4_switch_sleep_ms(unsigned ms)
 {
     svcSleepThread((s64)ms * 1000000);

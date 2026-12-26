@@ -8,6 +8,18 @@
 
 #include <string.h>
 
+#if defined(TARGET_PC) && defined(__SWITCH__)
+// The movie decodes on its own thread (thpmain.c). It decodes into a scratch frame, and the draw,
+// on the game thread, copies the newest finished frame into the buffer it shows.
+#include <pthread.h>
+#include <stdlib.h>
+#define THP_ASYNC_DECODE 1
+static pthread_mutex_t s_thpFrameLock = PTHREAD_MUTEX_INITIALIZER;
+static u8 *s_thpScratch[2][3];
+static s32 s_thpReady = -1;
+static s32 s_thpReadyFrame;
+#endif
+
 #define ALIGN32(val) (((val) + 0x1F) & ~0x1F)
 
 static void __THPSimpleDVDCallback(s32 result, DVDFileInfo *fileInfo);
@@ -189,6 +201,18 @@ s32 THPSimpleClose(void) {
         }
         if (SimpleControl.unkA8 == 0) {
             SimpleControl.unk98 = 0;
+#ifdef THP_ASYNC_DECODE
+            {
+                s32 w, c;
+                for (w = 0; w < 2; w++) {
+                    for (c = 0; c < 3; c++) {
+                        free(s_thpScratch[w][c]);
+                        s_thpScratch[w][c] = NULL;
+                    }
+                }
+                s_thpReady = -1;
+            }
+#endif
             DVDClose(&SimpleControl.unk00);
             return 1;
         }
@@ -403,6 +427,11 @@ s32 THPSimpleLoadStop(void) {
 #ifdef TARGET_PC
         bufIdx = 0;
 #endif
+#ifdef THP_ASYNC_DECODE
+        pthread_mutex_lock(&s_thpFrameLock);
+        s_thpReady = -1;
+        pthread_mutex_unlock(&s_thpFrameLock);
+#endif
         SimpleControl.unkA0 = SimpleControl.unk3C.mMovieDataOffsets;
         SimpleControl.unkB4 = SimpleControl.unk3C.mFirstFrameSize;
         SimpleControl.unkB0 = 0;
@@ -517,7 +546,30 @@ s32 THPSimpleDecode(void) {
 
 static s32 VideoDecode(void *arg0) {
     s32 temp_r31;
-#ifdef TARGET_PC
+#ifdef THP_ASYNC_DECODE
+    s32 w;
+    u32 ySize = SimpleControl.unk80.unk00 * SimpleControl.unk80.unk04;
+
+    if (s_thpScratch[0][0] == NULL) {
+        for (w = 0; w < 2; w++) {
+            s_thpScratch[w][0] = malloc(ySize);
+            s_thpScratch[w][1] = malloc(ySize / 4);
+            s_thpScratch[w][2] = malloc(ySize / 4);
+        }
+    }
+    // Never the frame waiting for the draw: only this thread publishes one, under the lock.
+    pthread_mutex_lock(&s_thpFrameLock);
+    w = s_thpReady == 0 ? 1 : 0;
+    pthread_mutex_unlock(&s_thpFrameLock);
+    temp_r31 = THPVideoDecode(arg0, s_thpScratch[w][0], s_thpScratch[w][1], s_thpScratch[w][2], SimpleControl.unk94);
+    if (temp_r31 == 0) {
+        pthread_mutex_lock(&s_thpFrameLock);
+        s_thpReady = w;
+        s_thpReadyFrame = SimpleControl.unkCC[SimpleControl.unkAC].unk04;
+        pthread_mutex_unlock(&s_thpFrameLock);
+        return 1;
+    }
+#elif defined(TARGET_PC)
     s32 nextIdx = (bufIdx + 1) & 1;
 
     temp_r31 = THPVideoDecode(arg0, SimpleControl.unk144[nextIdx].unk00, SimpleControl.unk144[nextIdx].unk04, SimpleControl.unk144[nextIdx].unk08, SimpleControl.unk94);
@@ -540,6 +592,20 @@ static s32 VideoDecode(void *arg0) {
 }
 
 s32 THPSimpleDrawCurrentFrame(GXRenderModeObj *arg0, GXColor *arg1, Mtx arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
+#ifdef THP_ASYNC_DECODE
+    pthread_mutex_lock(&s_thpFrameLock);
+    if (s_thpReady >= 0) {
+        u32 ySize = SimpleControl.unk80.unk00 * SimpleControl.unk80.unk04;
+        s32 next = (bufIdx + 1) & 1;
+        memcpy(SimpleControl.unk144[next].unk00, s_thpScratch[s_thpReady][0], ySize);
+        memcpy(SimpleControl.unk144[next].unk04, s_thpScratch[s_thpReady][1], ySize / 4);
+        memcpy(SimpleControl.unk144[next].unk08, s_thpScratch[s_thpReady][2], ySize / 4);
+        bufIdx = next;
+        SimpleControl.unk144[0].unk0C = s_thpReadyFrame;
+        s_thpReady = -1;
+    }
+    pthread_mutex_unlock(&s_thpFrameLock);
+#endif
     if (SimpleControl.unk144[0].unk0C >= 0) {
         THPGXYuv2RgbSetup(arg0, arg1, arg2);
         THPGXYuv2RgbDraw(SimpleControl.unk144[bufIdx].unk00, SimpleControl.unk144[bufIdx].unk04, SimpleControl.unk144[bufIdx].unk08, arg3, arg4, SimpleControl.unk80.unk00, SimpleControl.unk80.unk04, arg5, arg6);

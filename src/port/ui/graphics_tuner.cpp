@@ -185,6 +185,9 @@ Rml::String format_graphics_setting_value(GraphicsOption option, int value)
             }
             return fmt::format("{}× ({}p)", value, 480 * value);
         case GraphicsOption::ShadowResolution:
+            if (value <= 0) {
+                return fmt::format("Auto ({}×)", partyboard_settings_shadow_resolution_multiplier());
+            }
             return fmt::format("{}×", value);
     }
     return "";

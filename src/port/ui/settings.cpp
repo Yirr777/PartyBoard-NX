@@ -182,7 +182,7 @@ namespace {
     const Rml::String kInternalResolutionHelpText = "Configure the resolution used for rendering the game. Higher values are more demanding on "
                                                     "your graphics hardware.";
     const Rml::String kShadowResolutionHelpText = "Configure the shadow-map resolution. Higher values improve shadow quality but increase GPU "
-                                                  "and memory usage.";
+                                                  "and memory usage. Auto: the original size in handheld mode, 4× docked.";
     const Rml::String kBloomHelpText = "Configure the post-processing bloom effect. Classic uses the original bloom pass; Dusk uses "
                                        "a higher-quality bloom pass.";
     const Rml::String kBloomBrightnessHelpText = "Configure bloom intensity. Higher values make bright areas glow more strongly.";
@@ -717,9 +717,9 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                 .option = GraphicsOption::ShadowResolution,
                 .title = "Shadow Resolution",
                 .helpText = kShadowResolutionHelpText,
-                .valueMin = 1,
+                .valueMin = 0,
                 .valueMax = 8,
-                .defaultValue = 1,
+                .defaultValue = 0,
             },
             mPrelaunch);
 
