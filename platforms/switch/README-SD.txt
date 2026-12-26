@@ -16,7 +16,8 @@ Notes
 - The game starts directly. To see the launcher menu (language, graphics backend, save file type)
   at startup, turn off "Skip Party Board Main Menu" in the - menu > Interface. In the game, the -
   button opens the other settings.
-- The first launch compiles shaders and takes longer; later launches use the cache in cache/.
+- Shaders compiled on a console come with the game. Screens they do not cover can pause the first
+  time while their shaders compile; later launches use the cache in cache/.
 - Saves and settings: sd:/switch/partyboard/user/
 - On first launch, a large memory card file is converted to a 512 KiB one so that saving is fast.
   The original stays as user/MemoryCardA.USA.raw.bak.
@@ -24,7 +25,11 @@ Notes
   that file to turn it off. If the game closes with an error, also include the newest file in
   sd:/atmosphere/crash_reports.
 - Controls: A confirms, B cancels (by Switch label); X/Y by label; R = Z; ZL/ZR = analog L/R;
-  + = Start. Change them in the port's menu (the - button).
-- If it runs slowly: lower "Internal Resolution" in the - menu > Video.
-- The picture is 4:3 with bars on the sides. Turning off "Lock 4:3 Aspect Ratio" (- menu > Video)
-  stretches it to fill the screen.
+  + = Start. A Joy-Con held sideways: SL = L, SR = R, its own trigger = Z. The GameCube controller
+  (official adapter) uses its own buttons. Change them in the port's menu (the - button).
+- Controllers: the system's controller screen opens when one connects or disconnects, or when
+  Joy-Con come off or go onto the console. To open it yourself: - menu > Input > Connect Controllers.
+- Internal resolution can be set separately for handheld and docked (- menu > Video). If it runs
+  slowly, lower it.
+- The picture is native 16:9 (a wider view, not stretched). For the original 4:3 picture, turn off
+  - menu > Video > Widescreen.

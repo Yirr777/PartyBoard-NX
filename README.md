@@ -24,7 +24,13 @@ Tested on one console, in handheld and docked, using the NVK Vulkan driver:
 - Native 16:9: a wider view, not a stretched one (- menu > Video > Widescreen, on by default).
 - Video capture: hold the Capture button. It works when started from the HOME menu icon; from the
   Homebrew Menu it depends on the game used to open it.
-- Up to four controllers, with rumble.
+- Up to four controllers, with rumble and a strength setting: Pro Controller, Joy-Con in pairs or
+  held sideways, and the original GameCube controller through the official adapter. Button prompts
+  follow the controller of the player whose turn it is.
+- The system's controller screen opens when a controller connects or disconnects, when Joy-Con
+  come off or go onto the console, and when docking or undocking changes the controllers.
+- Internal resolution set separately for handheld and docked, and an optional faster GPU profile in
+  handheld (460.8 MHz, one of the console's own profiles).
 
 Known problems:
 
