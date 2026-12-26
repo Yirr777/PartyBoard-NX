@@ -161,6 +161,85 @@ static void WinButtonPromptsRelease(void)
     winIconShown = -1;
 }
 #endif
+
+void WinButtonPromptsPanel(ANIMDATA *anim, s32 count, const s16 *xy, const s32 *icon, s16 size)
+{
+#ifdef __SWITCH__
+    // Two extra layers on every pattern, drawn last (layer 0 is on top), each a Switch glyph from
+    // switch_button_icons.h. They live in the anim's own memory block, so they go with it.
+    uintptr_t num;
+    ANIMBMP *bmp;
+    s32 base, i, k;
+    const SwitchIconFrame *frame[4];
+    if (anim == NULL || count <= 0 || count > 4 || (anim->bmpNum & ANIM_BMP_ALLOC)
+        || !partyboard_settings_switch_button_prompts() || PADIsGCAdapter(PAD_CHAN0)) {
+        return;
+    }
+    for (k = 0; k < count; k++) {
+        frame[k] = NULL;
+        for (i = 0; i < SWITCH_ICON_FRAME_COUNT; i++) {
+            if (switch_icon_frames[i].idx == icon[k]) {
+                frame[k] = &switch_icon_frames[i];
+            }
+        }
+        if (frame[k] == NULL) {
+            return;
+        }
+    }
+    base = anim->bmpNum;
+    // The file may already be loaded and patched (a second read of the same data).
+    if (base >= count && anim->bmp[base - 1].data == (void *)frame[count - 1]->data) {
+        return;
+    }
+    num = HuMemMemoryNumGet(anim);
+    bmp = HuMemDirectMallocNum(HEAP_DATA, (base + count) * sizeof(ANIMBMP), num);
+    if (bmp == NULL) {
+        return;
+    }
+    memcpy(bmp, anim->bmp, base * sizeof(ANIMBMP));
+    memset(&bmp[base], 0, count * sizeof(ANIMBMP));
+    for (k = 0; k < count; k++) {
+        bmp[base + k].pixSize = 16;
+        bmp[base + k].dataFmt = ANIM_BMP_RGB5A3;
+        bmp[base + k].sizeX = frame[k]->w;
+        bmp[base + k].sizeY = frame[k]->h;
+        bmp[base + k].dataSize = ((frame[k]->w + 3) & ~3) * ((frame[k]->h + 3) & ~3) * 2;
+        bmp[base + k].data = (void *)frame[k]->data;
+    }
+    for (i = 0; i < anim->patNum; i++) {
+        ANIMPAT *pat = &anim->pat[i];
+        ANIMLAYER *layer = HuMemDirectMallocNum(HEAP_DATA, (pat->layerNum + count) * sizeof(ANIMLAYER), num);
+        if (layer == NULL) {
+            continue;
+        }
+        memset(layer, 0, count * sizeof(ANIMLAYER));
+        memcpy(&layer[count], pat->layer, pat->layerNum * sizeof(ANIMLAYER));
+        for (k = 0; k < count; k++) {
+            const s16 x0 = pat->centerX + xy[k * 2] - size / 2;
+            const s16 y0 = pat->centerY + xy[k * 2 + 1] - size / 2;
+            layer[k].alpha = 255;
+            layer[k].bmpNo = base + k;
+            layer[k].sizeX = frame[k]->w;
+            layer[k].sizeY = frame[k]->h;
+            layer[k].vtx[0] = layer[k].vtx[6] = x0;
+            layer[k].vtx[2] = layer[k].vtx[4] = x0 + size;
+            layer[k].vtx[1] = layer[k].vtx[3] = y0;
+            layer[k].vtx[5] = layer[k].vtx[7] = y0 + size;
+        }
+        pat->layer = layer;
+        pat->layerNum += count;
+    }
+    HuMemDirectFree(anim->bmp);
+    anim->bmp = bmp;
+    anim->bmpNum = base + count;
+#else
+    (void)anim;
+    (void)count;
+    (void)xy;
+    (void)icon;
+    (void)size;
+#endif
+}
 #endif
 
 typedef struct {

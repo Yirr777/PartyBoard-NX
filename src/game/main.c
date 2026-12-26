@@ -38,11 +38,24 @@ const char *__asan_default_options()
 bool PartyBoard_IsRunning = TRUE;
 
 SHARED_SYM int PartyBoard_Widescreen;
-SHARED_SYM int PartyBoard_WideBackdrops = HU_WIDE_BACKDROP_ORIGINAL;
+SHARED_SYM int PartyBoard_WideBackdrops = HU_WIDE_BACKDROP_AUTO;
 SHARED_SYM uint32_t PartyBoard_BackdropFrame;
 SHARED_SYM float PartyBoard_BackdropX0, PartyBoard_BackdropX1;
 
 extern f32 __MTXAspectScale;
+
+int PartyBoard_BackdropModeNow(int movie)
+{
+    if (PartyBoard_WideBackdrops != HU_WIDE_BACKDROP_AUTO) {
+        return PartyBoard_WideBackdrops;
+    }
+    // A movie, and the screens that run into one (the opening into the title screen, the cube's
+    // movies in the mode and file select, the credits), stay 4:3 so the two line up.
+    if (movie || omcurovl == DLL_bootDll || omcurovl == DLL_modeseldll || omcurovl == DLL_staffDll) {
+        return HU_WIDE_BACKDROP_ORIGINAL;
+    }
+    return HU_WIDE_BACKDROP_ZOOM;
+}
 
 void PartyBoard_SetWidescreen(int enable)
 {

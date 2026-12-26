@@ -332,7 +332,7 @@ static void THPViewSprFunc(HUSPRITE *arg0)
         MTXConcat(*arg0->groupMtx, sp48, sp48);
         temp_r30 = -((s32)audioTrack.unk00 / 2);
         temp_r29 = -((s32)audioTrack.unk04 / 2);
-        HuWideBackdropMtx(sp48, temp_r30, temp_r30 + (s32)audioTrack.unk00);
+        HuWideBackdropMtxFor(sp48, temp_r30, temp_r30 + (s32)audioTrack.unk00, 1);
         GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
 #ifdef TARGET_PC
         {

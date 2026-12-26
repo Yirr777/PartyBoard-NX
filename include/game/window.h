@@ -141,6 +141,9 @@ void HuWinExAnimPopIn(s16 window, s16 portrait);
 void *MessData_MesPtrGet(void *data, u32 index);
 
 #if TARGET_PC
+// Switch glyphs over GameCube buttons drawn into a menu picture: count spots, each at xy (from the
+// pattern's centre) showing switch_button_icons.h frame icon[], size units across. Switch only.
+void WinButtonPromptsPanel(ANIMDATA *anim, s32 count, const s16 *xy, const s32 *icon, s16 size);
 void HuWinMesSetPtr(s16 window, uintptr_t mess);
 void HuWinInsertMesSetPtr(s16 window, uintptr_t mess, s16 index);
 void HuWinInsertMesSizeGetPtr(uintptr_t mess, s16 index);

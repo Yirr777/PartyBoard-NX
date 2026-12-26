@@ -24,6 +24,7 @@
 #include <filesystem>
 #include <aurora/aurora.h>
 #include <game/disp.h>
+#include <port/widescreen.h>
 #include <gx/GXAurora.h>
 #include <vi.h>
 
@@ -539,24 +540,28 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                 .onChange = [](bool) { applyAspect(); },
             });
         {
-            static const char *const kBackdropNames[] = {"Original 4:3", "Stretch", "Zoom"};
+            // In menu order: Auto first. The values are HU_WIDE_BACKDROP_*.
+            static const char *const kBackdropNames[] = {"Original 4:3", "Stretch", "Zoom", "Auto"};
+            static const int kBackdropOrder[] = {HU_WIDE_BACKDROP_AUTO, HU_WIDE_BACKDROP_ORIGINAL,
+                                                 HU_WIDE_BACKDROP_STRETCH, HU_WIDE_BACKDROP_ZOOM};
             leftPane.register_control(leftPane.add_select_button({
                                           .key = "Menus and Movies",
                                           .getValue =
                                               [] {
                                                   const int value = getSettings().video.wideBackdrops.getValue();
-                                                  return Rml::String(kBackdropNames[value >= 0 && value <= 2 ? value : 0]);
+                                                  return Rml::String(kBackdropNames[value >= 0 && value <= 3 ? value : HU_WIDE_BACKDROP_AUTO]);
                                               },
                                           .isDisabled = [] { return !getSettings().video.widescreen.getValue(); },
                                       }),
                 rightPane, [](Pane &pane) {
                     pane.clear();
                     pane.add_text("How the game's full-screen 4:3 pictures, the menu backgrounds and the movies, show in "
-                                  "widescreen. Both follow the same choice, so a movie that leads from one menu to the "
-                                  "next lines up with them. Original 4:3: their own shape, with side bars. Stretch: "
-                                  "the whole screen, a little wide. Zoom: the whole screen in their own shape, with the "
-                                  "top and bottom cut off.");
-                    for (int value = 0; value <= 2; value++) {
+                                  "widescreen. Auto: the movies and the menus they lead into (title screen, mode and "
+                                  "file select, credits) keep their shape with side bars, so the two line up; every "
+                                  "other menu fills the screen. Original 4:3: all with side bars. Stretch: the whole "
+                                  "screen, a little wide. Zoom: the whole screen in their own shape, with the top and "
+                                  "bottom cut off.");
+                    for (const int value : kBackdropOrder) {
                         pane.add_button({
                                             .text = kBackdropNames[value],
                                             .isSelected = [value] { return getSettings().video.wideBackdrops.getValue() == value; },

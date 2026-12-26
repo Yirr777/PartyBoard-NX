@@ -2212,7 +2212,18 @@ void fn_1_C544(void)
     HuSprGrpMemberSet(var_r29, 0x23, var_r31);
     var_r31 = HuSprCreate(HuSprAnimReadFile(DATA_MAKE_NUM(DATADIR_MPEX, 0x1D)), 0x7D0, 0);
     HuSprGrpMemberSet(var_r29, 1, var_r31);
+#ifdef TARGET_PC
+    {
+        // The START / BACK panel draws the GameCube's Start and B buttons into its picture.
+        static const s16 spots[] = { -84, -18, -84, 13 };
+        static const s32 icons[] = { 12, 3 }; // switch_button_icons.h: +, B
+        ANIMDATA *panel = HuSprAnimReadFile(DATA_MAKE_NUM(DATADIR_MPEX, 0x1E));
+        WinButtonPromptsPanel(panel, 2, spots, icons, 26);
+        var_r31 = HuSprCreate(panel, 0x7D0, 0);
+    }
+#else
     var_r31 = HuSprCreate(HuSprAnimReadFile(DATA_MAKE_NUM(DATADIR_MPEX, 0x1E)), 0x7D0, 0);
+#endif
     HuSprGrpMemberSet(var_r29, 2, var_r31);
     var_r31 = HuSprCreate(HuSprAnimReadFile(DATA_MAKE_NUM(DATADIR_MPEX, 0x1F)), 0x7D0, 0);
     HuSprGrpMemberSet(var_r29, 3, var_r31);

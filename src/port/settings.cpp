@@ -20,11 +20,11 @@ UserSettings g_userSettings = {
 #ifdef __SWITCH__
         .lockAspectRatio {"video.lockAspectRatio", true},
         .widescreen {"video.widescreen", true},
-        .wideBackdrops {"video.wideBackdrops", HU_WIDE_BACKDROP_ORIGINAL},
+        .wideBackdrops {"video.menusAndMovies", HU_WIDE_BACKDROP_AUTO},
 #else
         .lockAspectRatio {"video.lockAspectRatio", false},
         .widescreen {"video.widescreen", false},
-        .wideBackdrops {"video.wideBackdrops", HU_WIDE_BACKDROP_ORIGINAL},
+        .wideBackdrops {"video.menusAndMovies", HU_WIDE_BACKDROP_AUTO},
 #endif
         .enableFpsOverlay {"game.enableFpsOverlay", false},
         .fpsOverlayCorner {"game.fpsOverlayCorner", 0},
@@ -124,10 +124,10 @@ void applyAspect() {
     const bool wide = g_userSettings.video.widescreen.getValue();
     PartyBoard_SetWidescreen(wide);
     const int backdrops = g_userSettings.video.wideBackdrops.getValue();
-    PartyBoard_WideBackdrops = backdrops >= HU_WIDE_BACKDROP_ORIGINAL && backdrops <= HU_WIDE_BACKDROP_ZOOM
-        ? backdrops : HU_WIDE_BACKDROP_ORIGINAL;
+    PartyBoard_WideBackdrops = backdrops >= HU_WIDE_BACKDROP_ORIGINAL && backdrops <= HU_WIDE_BACKDROP_AUTO
+        ? backdrops : HU_WIDE_BACKDROP_AUTO;
 #ifdef __SWITCH__
-    static const char *const kBackdropNames[] = {"original 4:3", "stretch", "zoom"};
+    static const char *const kBackdropNames[] = {"original 4:3", "stretch", "zoom", "auto"};
     printf("[nx] widescreen %s, menus and movies: %s\n", wide ? "on" : "off", kBackdropNames[PartyBoard_WideBackdrops]);
 #endif
     if (wide || !g_userSettings.video.lockAspectRatio.getValue()) {

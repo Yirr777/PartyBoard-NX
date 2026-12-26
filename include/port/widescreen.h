@@ -24,7 +24,12 @@ extern SHARED_SYM int PartyBoard_Widescreen;
 #define HU_WIDE_BACKDROP_ORIGINAL 0 // 4:3 in the middle, with side bars (as Sunshine's and Luigi's Mansion's ports)
 #define HU_WIDE_BACKDROP_STRETCH 1  // stretched to the 16:9 width
 #define HU_WIDE_BACKDROP_ZOOM 2     // enlarged to the 16:9 width, top and bottom cropped
+// The default: the movies, and the menus that a movie leads into or out of (the title screen, the
+// mode and file select, the credits), keep 4:3; every other menu backdrop is zoomed.
+#define HU_WIDE_BACKDROP_AUTO 3
 extern SHARED_SYM int PartyBoard_WideBackdrops;
+// What a full-screen picture does now (never AUTO): movie says whether it is a movie frame.
+int PartyBoard_BackdropModeNow(int movie);
 // GlobalCounter + 1 of the last frame that drew a full-screen 4:3 picture left in the middle
 // (0: never). While one shows, the 3D cameras keep to its 4:3 part too (Hu3DCameraSet), so a
 // title screen's characters don't stand out over the side bars.
@@ -59,9 +64,10 @@ static inline float HuWideX(float x)
 // width, or enlarged by 4/3 about the screen's centre (288, 240) so it fills the width without
 // changing shape. left/right are the drawing's own x edges. Anything narrower, or rotated, keeps
 // its shape. Fades are not drawn through here and always cover the whole screen.
-static inline void HuWideBackdropMtx(float m[3][4], float left, float right)
+static inline void HuWideBackdropMtxFor(float m[3][4], float left, float right, int movie)
 {
     float x0, x1, t;
+    int mode;
     if (!PartyBoard_Widescreen || m[0][1] != 0.0f || m[1][0] != 0.0f) {
         return;
     }
@@ -73,7 +79,8 @@ static inline void HuWideBackdropMtx(float m[3][4], float left, float right)
         x1 = t;
     }
     if (x0 <= 8.0f && x1 >= 576.0f - 8.0f) {
-        if (PartyBoard_WideBackdrops == HU_WIDE_BACKDROP_ORIGINAL) {
+        mode = PartyBoard_BackdropModeNow(movie);
+        if (mode == HU_WIDE_BACKDROP_ORIGINAL) {
             if (PartyBoard_BackdropFrame != GlobalCounter + 1) {
                 PartyBoard_BackdropX0 = x0;
                 PartyBoard_BackdropX1 = x1;
@@ -87,12 +94,17 @@ static inline void HuWideBackdropMtx(float m[3][4], float left, float right)
         m[0][0] *= HU_WIDE_SCALE;
         m[0][2] *= HU_WIDE_SCALE;
         m[0][3] = (m[0][3] - 288.0f) * HU_WIDE_SCALE + 288.0f;
-        if (PartyBoard_WideBackdrops == HU_WIDE_BACKDROP_ZOOM) {
+        if (mode == HU_WIDE_BACKDROP_ZOOM) {
             m[1][1] *= HU_WIDE_SCALE;
             m[1][2] *= HU_WIDE_SCALE;
             m[1][3] = (m[1][3] - 240.0f) * HU_WIDE_SCALE + 240.0f;
         }
     }
+}
+
+static inline void HuWideBackdropMtx(float m[3][4], float left, float right)
+{
+    HuWideBackdropMtxFor(m, left, right, 0);
 }
 
 // While a full-screen picture shows left as it is (this frame or the last), the 3D and the sprites
@@ -102,7 +114,7 @@ static inline int HuWideBackdropClip(int *x, int *w, int fbWidth)
 {
     float scale;
     int left, right, x0, x1;
-    if (!PartyBoard_Widescreen || PartyBoard_WideBackdrops != HU_WIDE_BACKDROP_ORIGINAL || PartyBoard_BackdropFrame == 0
+    if (!PartyBoard_Widescreen || PartyBoard_BackdropFrame == 0
         || GlobalCounter + 1 - PartyBoard_BackdropFrame > 1) {
         return 0;
     }
