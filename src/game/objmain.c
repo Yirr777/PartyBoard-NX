@@ -53,6 +53,14 @@ s16 pcOvlKillArg = 0;
 
 static omOvlHisData omovlhis[OM_OVL_HIS_MAX];
 
+#ifdef __SWITCH__
+// For RetroAchievements (platforms/switch/nx_cheevos.c).
+const void *partyboard_ra_ovl_history(void)
+{
+    return omovlhis;
+}
+#endif
+
 u8 omSysPauseEnableFlag = TRUE;
 OMOVL omprevovl = DLL_NONE;
 

@@ -295,3 +295,94 @@ body.nx toast {
     backdrop-filter: none;
     box-shadow: none;
 }
+
+/* Notices in the style of the console's own (overlay.cpp, create_switch_notice): a rounded card at
+   the top left that slides in, a square icon, two lines in the system font; dark or light like the
+   console's theme. */
+toast.switch-notice {
+    top: 28dp;
+    right: auto;
+    left: 28dp;
+    width: 420dp;
+    max-width: 60%;
+    flex-flow: row;
+    align-items: center;
+    gap: 14dp;
+    padding: 10dp 18dp 10dp 10dp;
+    border: 0;
+    border-radius: 10dp;
+    font-family: "Switch UI";
+    font-weight: normal;
+    backdrop-filter: none;
+    box-shadow: rgba(0, 0, 0, 40%) 0 3dp 12dp 0;
+    transform: translateX(-30dp);
+    transform-origin: left center;
+    transition: filter transform 0.25s cubic-out;
+}
+
+toast.switch-notice[open] {
+    transform: translateX(0dp);
+}
+
+toast.switch-notice.dark {
+    background-color: rgb(52, 52, 52);
+    color: rgb(255, 255, 255);
+}
+
+toast.switch-notice.light {
+    background-color: rgb(235, 235, 235);
+    color: rgb(45, 45, 45);
+}
+
+toast.switch-notice noticeicon {
+    flex: 0 0 auto;
+    width: 60dp;
+    height: 60dp;
+    border-radius: 6dp;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+toast.switch-notice.dark noticeicon {
+    background-color: rgb(70, 70, 70);
+}
+
+toast.switch-notice.light noticeicon {
+    background-color: rgb(210, 210, 210);
+}
+
+toast.switch-notice noticeicon img {
+    width: 60dp;
+    height: 60dp;
+}
+
+toast.switch-notice noticeicon glyph {
+    font-family: "Material Symbols Rounded";
+    font-size: 36dp;
+    color: rgb(0, 190, 220);
+}
+
+toast.switch-notice noticetext {
+    flex: 1 1 auto;
+    display: flex;
+    flex-flow: column;
+    gap: 4dp;
+}
+
+toast.switch-notice noticetitle {
+    font-size: 15dp;
+}
+
+toast.switch-notice.dark noticetitle {
+    color: rgb(190, 190, 190);
+}
+
+toast.switch-notice.light noticetitle {
+    color: rgb(100, 100, 100);
+}
+
+toast.switch-notice noticeline {
+    font-size: 18dp;
+}

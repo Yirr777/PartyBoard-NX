@@ -20,6 +20,10 @@
 
 #include <port/settings.h>
 
+#ifdef __SWITCH__
+#include "nx_platform.h"
+#endif
+
 namespace partyboard::ui {
 // The Switch build shows no controller notifications: the system shows its own.
 static bool controller_toasts_enabled()
@@ -67,6 +71,17 @@ bool initialize() noexcept
     load_font("MaterialSymbolsRounded-Regular.ttf");
     load_font("N64Party-Monochromatic.otf");
     load_font("FOT-NewRodin Pro DB.otf");
+#ifdef __SWITCH__
+    // The console's own UI font, read from the system (not shipped), for notices in its style.
+    {
+        const void *data = nullptr;
+        size_t size = 0;
+        if (mp4_switch_system_font(&data, &size)) {
+            Rml::LoadFontFace(Rml::Span<const Rml::byte>(static_cast<const Rml::byte *>(data), size), "Switch UI",
+                Rml::Style::FontStyle::Normal, Rml::Style::FontWeight::Normal);
+        }
+    }
+#endif
 
     input::register_input_layer();
 

@@ -42,6 +42,10 @@ Tested on one console, in handheld and docked, using the NVK Vulkan driver:
 - European discs show their own text in every screen, in the language chosen.
 - Memory card backups at each launch (`user/backups/`), the logs of the last runs (`logs/`), and a
   notice when a new version is out.
+- RetroAchievements: sign in under - menu > Achievements to earn the original Mario Party 4 set
+  (57 achievements). As a native port, Party Board counts them in Casual mode, as RetroAchievements
+  allows. The set supports the Mario Party 4 (USA) (Rev 1) disc. Unlocks show a notice in the
+  console's style, in its own font and theme.
 
 Known problems:
 
@@ -76,6 +80,7 @@ See [docs/switch.md](docs/switch.md). [docs/port-notes.md](docs/port-notes.md) d
 
 - [Party Board](https://github.com/mariopartyrd/partyboard) and the [Mario Party 4 decompilation](https://github.com/mariopartyrd/marioparty4), whose work this is built on.
 - [Aurora](https://github.com/encounter/aurora), [MusyX](https://github.com/AxioDL/musyx) and [libco](https://github.com/higan-emu/libco).
+- [rcheevos](https://github.com/RetroAchievements/rcheevos) and the [RetroAchievements](https://retroachievements.org) community, whose Mario Party 4 set (by lordpsycho) it uses as it is.
 - [Super Mario Strikers](https://github.com/new-coke/strikers) for the Switch recipe, with [dawn-switch](https://github.com/new-coke/dawn-switch) and [sdl3on2](https://github.com/new-coke/sdl3on2).
 - [mesa-switch](https://github.com/danfromtico/mesa-switch) for NVK on Horizon.
 - The 16:9 mode follows [Dolphin](https://github.com/dolphin-emu/dolphin)'s `$16:9 Widescreen` code for GMPE01 and the approach of [SwitchWaker](https://github.com/centollOS/SwitchWaker).

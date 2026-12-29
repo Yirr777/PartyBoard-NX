@@ -22,6 +22,7 @@ struct Toast {
     Rml::String title;
     Rml::String content;
     clock::duration duration;
+    Rml::String icon; // "switch-notice": a PNG path, or empty for the generic icon
 };
 
 // TODO PC

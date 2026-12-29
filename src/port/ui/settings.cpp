@@ -21,7 +21,10 @@
 #include "ui.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
+#include <memory>
+#include <vector>
 #include <aurora/aurora.h>
 #include <game/disp.h>
 #include <port/widescreen.h>
@@ -935,6 +938,108 @@ SettingsWindow::SettingsWindow(bool prelaunch)
 
         // leftPane.add_section("Abilities");
     });
+
+#ifdef __SWITCH__
+    // RetroAchievements (platforms/switch/nx_cheevos.c): the original Mario Party 4 set, Casual mode.
+    add_tab("Achievements", [this](Rml::Element *content) {
+        auto &leftPane = add_child<Pane>(content, Pane::Type::Controlled);
+        auto &rightPane = add_child<Pane>(content, Pane::Type::Uncontrolled);
+
+        leftPane.add_section("RetroAchievements");
+        leftPane.register_control(leftPane.add_select_button({
+                                      .key = "Account",
+                                      .getValue =
+                                          [] {
+                                              const char *user = mp4_switch_cheevos_user(nullptr);
+                                              if (user != nullptr) {
+                                                  return Rml::String(user);
+                                              }
+                                              return Rml::String(mp4_switch_cheevos_state() == MP4_CHEEVOS_SIGNING_IN ? "Signing in..." : "Sign In");
+                                          },
+                                  }),
+            rightPane, [](Pane &pane) {
+                pane.clear();
+                unsigned points = 0;
+                const char *user = mp4_switch_cheevos_user(&points);
+                if (user == nullptr) {
+                    pane.add_text("Sign in with your retroachievements.org account to earn the Mario Party 4 achievements. "
+                                  "Party Board is a native port, so RetroAchievements counts them in Casual mode. "
+                                  "Only your sign-in token is kept on the SD card, never your password.");
+                    pane.add_button("Sign In").on_pressed([] {
+                        char user[64], password[128];
+                        if (!mp4_switch_keyboard("RetroAchievements", "Username", 0, user, sizeof user)) {
+                            return;
+                        }
+                        if (!mp4_switch_keyboard("RetroAchievements", "Password", 1, password, sizeof password)) {
+                            return;
+                        }
+                        mp4_switch_cheevos_login(user, password);
+                        memset(password, 0, sizeof password);
+                    });
+                }
+                else {
+                    pane.add_text(fmt::format("Signed in as {} ({} Casual points).", user, points));
+                    pane.add_button("Sign Out").on_pressed([] { mp4_switch_cheevos_logout(); });
+                }
+                const char *message = mp4_switch_cheevos_message();
+                if (message != nullptr && message[0] != '\0') {
+                    pane.add_text(message);
+                }
+            });
+        config_bool_select(leftPane, rightPane, getSettings().game.achievementNotices,
+            {
+                .key = "Notices",
+                .helpText = "Show a notice, in the console's style, when you unlock an achievement.",
+                .onChange = [](bool value) { mp4_switch_cheevos_set_notices(value); },
+            });
+
+        unsigned unlocked = 0, total = 0, pointsUnlocked = 0, pointsTotal = 0;
+        if (mp4_switch_cheevos_summary(&unlocked, &total, &pointsUnlocked, &pointsTotal)) {
+            leftPane.add_section(fmt::format("Mario Party 4: {} of {} ({} of {} points)", unlocked, total, pointsUnlocked, pointsTotal));
+            auto list = std::make_shared<std::vector<Mp4Cheevo>>(128);
+            list->resize(mp4_switch_cheevos_list(list->data(), static_cast<int>(list->size())));
+            for (size_t i = 0; i < list->size(); i++) {
+                leftPane.register_control(leftPane.add_select_button({
+                                              .key = (*list)[i].title,
+                                              .getValue =
+                                                  [list, i] {
+                                                      const Mp4Cheevo &item = (*list)[i];
+                                                      return Rml::String(item.unlocked ? "Unlocked" : fmt::format("{} pts", item.points));
+                                                  },
+                                          }),
+                    rightPane, [list, i](Pane &pane) {
+                        pane.clear();
+                        const Mp4Cheevo &item = (*list)[i];
+                        if (item.badge[0] != '\0') {
+                            pane.add_rml(fmt::format("<img src=\"{}\" style=\"width: 96dp; height: 96dp; border-radius: 8dp;\" />", item.badge));
+                        }
+                        pane.add_text(Rml::StringUtilities::EncodeRml(item.description));
+                        Rml::String status = item.unlocked ? fmt::format("Unlocked. {} points.", item.points) : fmt::format("Locked. {} points.", item.points);
+                        if (!item.unlocked && item.progress[0] != '\0') {
+                            status += fmt::format(" Progress: {}.", item.progress);
+                        }
+                        pane.add_text(status);
+                    });
+            }
+        }
+        else {
+            const int state = mp4_switch_cheevos_state();
+            const char *message = mp4_switch_cheevos_message();
+            leftPane.add_section("Mario Party 4");
+            Rml::String text;
+            if (state == MP4_CHEEVOS_OFF) {
+                text = "Sign in to see the achievements.";
+            }
+            else if (state == MP4_CHEEVOS_SIGNING_IN || state == MP4_CHEEVOS_LOADING) {
+                text = "Loading the achievements... Open this tab again in a moment.";
+            }
+            else {
+                text = message != nullptr && message[0] != '\0' ? Rml::String(message) : Rml::String("The achievements are not available.");
+            }
+            leftPane.add_text(Rml::StringUtilities::EncodeRml(text));
+        }
+    });
+#endif
 
     add_tab("Interface", [this](Rml::Element *content) {
         auto &leftPane = add_child<Pane>(content, Pane::Type::Controlled);

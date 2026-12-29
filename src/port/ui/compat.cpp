@@ -45,4 +45,17 @@ void ui_push_toast(const char *type, const char *title, const char *content, uin
     });
 }
 
+#ifdef __SWITCH__
+void ui_push_switch_notice(const char *icon, const char *title, const char *text)
+{
+    partyboard::ui::push_toast({
+        .type = "switch-notice",
+        .title = title != nullptr ? title : "",
+        .content = text != nullptr ? text : "",
+        .duration = std::chrono::milliseconds(4500),
+        .icon = icon != nullptr ? icon : "",
+    });
+}
+#endif
+
 }

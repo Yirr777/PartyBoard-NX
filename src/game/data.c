@@ -35,6 +35,14 @@ ReadDataStat[DATA_MAX_READSTAT + 1]; // to avoid bug
 ReadDataStat[DATA_MAX_READSTAT];
 #endif
 
+#ifdef __SWITCH__
+// For RetroAchievements (platforms/switch/nx_cheevos.c): the data folder in the first slot.
+s32 partyboard_ra_data_dir_id(void)
+{
+    return ReadDataStat[0].dirId;
+}
+#endif
+
 void HuDataInit(void)
 {
     s32 i = 0;

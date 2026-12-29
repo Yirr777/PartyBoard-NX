@@ -27,11 +27,34 @@ ${_rows}};
 const unsigned mp4RelCount = ${_rel_count};
 ")
 
+# RetroAchievements (nx_cheevos.c): rcheevos, the library the emulators use. Discs are read through
+# the port's own disc layer, so neither zip nor encrypted-format hashing is needed.
+file(GLOB _rc_sources
+    extern/rcheevos/src/rc_client.c
+    extern/rcheevos/src/rc_compat.c
+    extern/rcheevos/src/rc_util.c
+    extern/rcheevos/src/rc_version.c
+    extern/rcheevos/src/rapi/*.c
+    extern/rcheevos/src/rcheevos/*.c
+    extern/rcheevos/src/rhash/cdreader.c
+    extern/rcheevos/src/rhash/hash.c
+    extern/rcheevos/src/rhash/hash_disc.c
+    extern/rcheevos/src/rhash/hash_rom.c
+    extern/rcheevos/src/rhash/md5.c)
+add_library(rcheevos STATIC ${_rc_sources})
+target_include_directories(rcheevos PUBLIC extern/rcheevos/include)
+target_compile_definitions(rcheevos PUBLIC RC_HASH_NO_ZIP RC_HASH_NO_ENCRYPTED)
+target_link_libraries(partyboard PRIVATE rcheevos)
+# nx_cheevos.c reads the game's globals, so it builds with the game's headers and definitions.
+target_sources(dol PRIVATE platforms/switch/nx_cheevos.c)
+target_link_libraries(dol PRIVATE rcheevos)
+
 target_sources(partyboard PRIVATE
     "${_reg}"
     ${_rel_objs}
     platforms/switch/nx_init.c
     platforms/switch/nx_update.c
+    platforms/switch/nx_net.c
     platforms/switch/bo_pool.c
     platforms/switch/sqlite_vfs.c
     platforms/switch/posix_gaps.c)

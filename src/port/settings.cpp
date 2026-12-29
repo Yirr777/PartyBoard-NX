@@ -57,6 +57,7 @@ UserSettings g_userSettings = {
         .enableAchievementToasts {"game.enableAchievementToasts", true},
         .enableControllerToasts {"game.enableControllerToasts", true},
         .switchButtonPrompts {"game.switchButtonPrompts", true},
+        .achievementNotices {"game.achievementNotices", true},
         .rumbleStrength {"game.rumbleStrength", 100},
         .handheldGpuBoost {"game.handheldGpuBoost", true},
         .videoCapture {"game.videoCapture", true},
@@ -216,6 +217,7 @@ void registerSettings() {
     Register(g_userSettings.game.enableAchievementToasts);
     Register(g_userSettings.game.enableControllerToasts);
     Register(g_userSettings.game.switchButtonPrompts);
+    Register(g_userSettings.game.achievementNotices);
     Register(g_userSettings.game.rumbleStrength);
     Register(g_userSettings.game.handheldGpuBoost);
     Register(g_userSettings.game.videoCapture);

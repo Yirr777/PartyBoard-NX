@@ -88,6 +88,7 @@ struct UserSettings {
         ConfigVar<bool> enableAchievementToasts;
         ConfigVar<bool> enableControllerToasts;
         ConfigVar<bool> switchButtonPrompts;
+        ConfigVar<bool> achievementNotices; // RetroAchievements notices (Switch)
         // Controller rumble strength, 0-100 (Switch).
         ConfigVar<int> rumbleStrength;
         // Switch: the GPU's fastest handheld clock (460.8 MHz) in handheld mode.

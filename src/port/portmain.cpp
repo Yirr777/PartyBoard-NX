@@ -546,6 +546,7 @@ extern "C" int port_main(int argc, char* argv[]) {
     if (partyboard::getSettings().backend.checkForUpdates.getValue()) {
         mp4_switch_start_update_check();
     }
+    mp4_switch_cheevos_start(partyboard::getSettings().game.achievementNotices.getValue());
 #endif
 
     // TODO PC

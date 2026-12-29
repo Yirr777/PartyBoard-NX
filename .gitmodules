@@ -7,3 +7,6 @@
 [submodule "extern/libco"]
 	path = extern/libco
 	url = https://github.com/higan-emu/libco.git
+[submodule "extern/rcheevos"]
+	path = extern/rcheevos
+	url = https://github.com/RetroAchievements/rcheevos.git

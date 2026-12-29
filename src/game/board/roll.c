@@ -69,6 +69,14 @@ static s32 GetComBtnRoll(s32 arg0);
 static s32 tutorialRoll[3];
 
 static s8 diceValue[3];
+
+#ifdef __SWITCH__
+// For RetroAchievements (platforms/switch/nx_cheevos.c).
+const s8 *partyboard_ra_dice_value(void)
+{
+    return diceValue;
+}
+#endif
 static s8 rollPlayer;
 static s8 numDice;
 static s8 inputTimer;

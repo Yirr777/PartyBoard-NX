@@ -9,6 +9,7 @@ time are in this folder. Check each project for the authoritative terms.
 | Aurora | MIT | https://github.com/encounter/aurora |
 | MusyX | CC0 1.0 | https://github.com/AxioDL/musyx |
 | libco | ISC | https://github.com/higan-emu/libco |
+| rcheevos | MIT | https://github.com/RetroAchievements/rcheevos |
 | sdl3on2 (includes dr_mp3 and stb_image) | See LICENSE-SDL3ON2.txt | https://github.com/new-coke/sdl3on2 |
 | Dawn and Tint (dawn-switch) | BSD 3-Clause | https://github.com/new-coke/dawn-switch |
 | Abseil | Apache 2.0 | https://github.com/abseil/abseil-cpp |

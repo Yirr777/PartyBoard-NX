@@ -28,6 +28,7 @@ cp platforms/switch/LICENSE-LIBNX.txt "$OUT/licenses/"
 cp extern/nvk-switch/NOTICE.md "$OUT/licenses/NOTICE-NVK.md"
 cp platforms/switch/THIRD_PARTY.md "$OUT/licenses/THIRD_PARTY.md"
 cp extern/libco/LICENSE "$OUT/licenses/LICENSE-LIBCO.txt"
+cp extern/rcheevos/LICENSE "$OUT/licenses/LICENSE-RCHEEVOS.txt"
 D=extern/dawn-switch/third_party
 cp "$D/abseil-cpp/LICENSE" "$OUT/licenses/LICENSE-ABSEIL.txt"
 cp "$D/spirv-tools/LICENSE" "$OUT/licenses/LICENSE-SPIRV-TOOLS.txt"

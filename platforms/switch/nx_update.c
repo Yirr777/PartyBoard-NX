@@ -132,28 +132,21 @@ static bool fetch_latest_tag(char *tag, size_t tagSize)
 static void *update_thread(void *arg)
 {
     (void)arg;
-    // Sockets are only kept up when the log goes over the network (nx_init.c).
-    const bool ownSockets = !mp4_switch_sockets_up();
-    if (ownSockets && R_FAILED(socketInitializeDefault()))
+    if (!mp4_switch_net_acquire())
         return NULL;
-    if (R_SUCCEEDED(sslInitialize(1)))
+    char tag[sizeof s_newVersion];
+    if (fetch_latest_tag(tag, sizeof tag))
     {
-        char tag[sizeof s_newVersion];
-        if (fetch_latest_tag(tag, sizeof tag))
+        fprintf(stderr, "[nx] update check: newest release %s, this build %s\n", tag, MP4_SWITCH_VERSION);
+        if (is_newer(tag))
         {
-            fprintf(stderr, "[nx] update check: newest release %s, this build %s\n", tag, MP4_SWITCH_VERSION);
-            if (is_newer(tag))
-            {
-                memcpy(s_newVersion, tag, sizeof tag);
-                s_updateState = 1;
-            }
+            memcpy(s_newVersion, tag, sizeof tag);
+            s_updateState = 1;
         }
-        else
-            fprintf(stderr, "[nx] update check: no answer\n");
-        sslExit();
     }
-    if (ownSockets)
-        socketExit();
+    else
+        fprintf(stderr, "[nx] update check: no answer\n");
+    mp4_switch_net_release();
     return NULL;
 }
 

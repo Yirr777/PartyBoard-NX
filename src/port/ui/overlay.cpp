@@ -13,6 +13,10 @@
 #include <dolphin/pad.h>
 #include <port/settings.h>
 
+#ifdef __SWITCH__
+#include "nx_platform.h"
+#endif
+
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 #endif
@@ -36,8 +40,37 @@ namespace {
 
     constexpr std::array<const char *, 4> kFpsCorners = { "tl", "tr", "bl", "br" };
 
+    // A notice laid out like the console's own: a rounded card at the top left with a square icon
+    // and two lines of text, in the system font and the system theme's colours.
+    Rml::Element *create_switch_notice(Rml::Element *parent, const Toast &toast)
+    {
+        auto *elem = append(parent, "toast");
+        elem->SetClass("switch-notice", true);
+#ifdef __SWITCH__
+        elem->SetClass(mp4_switch_dark_theme() ? "dark" : "light", true);
+#endif
+        auto *icon = append(elem, "noticeicon");
+        if (!toast.icon.empty()) {
+            auto *img = append(icon, "img");
+            img->SetAttribute("src", toast.icon);
+        }
+        else {
+            auto *glyph = append(icon, "glyph");
+            glyph->SetInnerRML("&#xea23;"); // Material Symbols "trophy"
+        }
+        auto *text = append(elem, "noticetext");
+        auto *title = append(text, "noticetitle");
+        title->SetInnerRML(Rml::StringUtilities::EncodeRml(toast.title));
+        auto *line = append(text, "noticeline");
+        line->SetInnerRML(Rml::StringUtilities::EncodeRml(toast.content));
+        return elem;
+    }
+
     Rml::Element *create_toast(Rml::Element *parent, const Toast &toast)
     {
+        if (toast.type == "switch-notice") {
+            return create_switch_notice(parent, toast);
+        }
         auto *elem = append(parent, "toast");
         if (!toast.type.empty()) {
             elem->SetClass(toast.type, true);

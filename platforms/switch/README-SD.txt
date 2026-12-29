@@ -31,6 +31,9 @@ Notes
   docked only, where they hold 60 fps; - menu > Video > HD Textures can use them always or never.
 - At startup the game asks GitHub whether a newer version is out (turn it off in the - menu >
   Interface > Check for Updates).
+- RetroAchievements: - menu > Achievements > Account > Sign In. The Mario Party 4 set works with
+  the USA (Rev 1) disc and counts in Casual mode. Only the sign-in token is kept, in
+  user/retroachievements/ (with the set's badges).
 - Controls: A confirms, B cancels (by Switch label); X/Y by label; R = Z; ZL/ZR = analog L/R;
   + = Start. A Joy-Con held sideways: SL = L, SR = R, its own trigger = Z. The GameCube controller
   (official adapter) uses its own buttons. Change them in the port's menu (the - button).

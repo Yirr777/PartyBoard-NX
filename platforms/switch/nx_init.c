@@ -305,6 +305,64 @@ int mp4_switch_system_language(void)
     return cached;
 }
 
+// The console's UI font, for notices in its style (src/port/ui). The pl service stays open: the
+// font lives in its shared memory.
+int mp4_switch_system_font(const void **data, size_t *size)
+{
+    static PlFontData font;
+    static int state; // 0 not tried, 1 loaded, -1 failed
+    if (state == 0)
+    {
+        state = -1;
+        if (R_SUCCEEDED(plInitialize(PlServiceType_User)))
+        {
+            if (R_SUCCEEDED(plGetSharedFontByType(&font, PlSharedFontType_Standard)) && font.address != NULL)
+                state = 1;
+            else
+                plExit();
+        }
+    }
+    if (state != 1)
+        return 0;
+    *data = font.address;
+    *size = font.size;
+    return 1;
+}
+
+// The system keyboard; password hides what is typed. Nonzero when the player confirmed some text.
+int mp4_switch_keyboard(const char *header, const char *guide, int password, char *out, size_t size)
+{
+    SwkbdConfig keyboard;
+    if (R_FAILED(swkbdCreate(&keyboard, 0)))
+        return 0;
+    swkbdConfigMakePresetDefault(&keyboard);
+    if (password)
+        swkbdConfigMakePresetPassword(&keyboard);
+    swkbdConfigSetHeaderText(&keyboard, header);
+    swkbdConfigSetGuideText(&keyboard, guide);
+    swkbdConfigSetStringLenMax(&keyboard, (u32)(size > 1 ? size - 1 : 1));
+    out[0] = '\0';
+    const Result rc = swkbdShow(&keyboard, out, size);
+    swkbdClose(&keyboard);
+    return R_SUCCEEDED(rc) && out[0] != '\0';
+}
+
+int mp4_switch_dark_theme(void)
+{
+    static int cached = -1;
+    if (cached >= 0)
+        return cached;
+    cached = 1;
+    ColorSetId id;
+    if (R_SUCCEEDED(setsysInitialize()))
+    {
+        if (R_SUCCEEDED(setsysGetColorSetId(&id)))
+            cached = id == ColorSetId_Dark;
+        setsysExit();
+    }
+    return cached;
+}
+
 int mp4_switch_controller_count(void)
 {
     int count = 0;
@@ -714,6 +772,7 @@ int mp4_switch_sockets_up(void)
 void mp4_switch_frame_done(void)
 {
     mp4_switch_update_notice();
+    mp4_switch_cheevos_frame();
     const u64 now = armGetSystemTick();
     s_frameStart = now;
     check_controllers_lost();
