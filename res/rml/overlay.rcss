@@ -296,16 +296,14 @@ body.nx toast {
     box-shadow: none;
 }
 
-/* Notices in the style of the console's own (overlay.cpp, create_switch_notice): a rounded card at
-   the top left that slides in, a square icon, two lines in the system font; dark or light like the
-   console's theme. */
+/* Notices in the style of the console's own (overlay.cpp, create_switch_notice). */
 toast.switch-notice {
     /* Laid out like Horizon's own notices, the capture one ("Captured."): a dark, slightly see-through
-       rectangle with square corners at the top left, whatever the theme; the icon with a margin, one
+       rectangle with square corners right in the top-left corner, whatever the theme; the icon with a margin, one
        line of text in the system font, as wide as the text; it slides in from the left edge. */
-    top: 24dp;
+    top: 0;
     right: auto;
-    left: 24dp;
+    left: 0;
     width: auto;
     max-width: 70%;
     height: 60dp;
