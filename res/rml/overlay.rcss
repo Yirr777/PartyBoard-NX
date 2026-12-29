@@ -300,25 +300,25 @@ body.nx toast {
    the top left that slides in, a square icon, two lines in the system font; dark or light like the
    console's theme. */
 toast.switch-notice {
-    /* Laid out like Horizon's own notices (a friend online, low battery): a dark, slightly see-through
-       card at the top left, whatever the theme, the icon filling its left side, one line of text in
-       the system font, as wide as the text; it slides in from the left edge. */
+    /* Laid out like Horizon's own notices, the capture one ("Captured."): a dark, slightly see-through
+       rectangle with square corners at the top left, whatever the theme; the icon with a margin, one
+       line of text in the system font, as wide as the text; it slides in from the left edge. */
     top: 24dp;
     right: auto;
     left: 24dp;
     width: auto;
     max-width: 70%;
-    height: 64dp;
+    height: 60dp;
     flex-flow: row;
     align-items: center;
     gap: 0;
     padding: 0;
     border: 0;
-    border-radius: 6dp;
+    border-radius: 0;
     overflow: hidden;
     font-family: "Switch UI";
     font-weight: normal;
-    background-color: rgba(28, 28, 28, 92%);
+    background-color: rgba(16, 16, 16, 86%);
     color: rgb(255, 255, 255);
     backdrop-filter: none;
     box-shadow: none;
@@ -335,22 +335,22 @@ toast.switch-notice[open] {
 
 toast.switch-notice noticeicon {
     flex: 0 0 auto;
-    width: 64dp;
-    height: 64dp;
+    width: 44dp;
+    height: 44dp;
+    margin-left: 8dp;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: rgb(60, 60, 60);
 }
 
 toast.switch-notice noticeicon img {
-    width: 64dp;
-    height: 64dp;
+    width: 44dp;
+    height: 44dp;
 }
 
 toast.switch-notice noticeicon glyph {
     font-family: "Material Symbols Rounded";
-    font-size: 36dp;
+    font-size: 32dp;
     color: rgb(255, 255, 255);
 }
 
@@ -360,7 +360,7 @@ toast.switch-notice noticetext {
     flex-flow: column;
     justify-content: center;
     gap: 2dp;
-    padding: 0 26dp 0 20dp;
+    padding: 0 22dp 0 14dp;
 }
 
 toast.switch-notice noticetitle {
@@ -369,6 +369,6 @@ toast.switch-notice noticetitle {
 }
 
 toast.switch-notice noticeline {
-    font-size: 19dp;
+    font-size: 18dp;
     white-space: nowrap;
 }
