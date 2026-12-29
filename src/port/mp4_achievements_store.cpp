@@ -3,6 +3,7 @@
 #include "port/mp4_achievements.h"
 
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <string>
@@ -98,6 +99,10 @@ void unlock(int i, bool notify) {
     }
     char line[256];
     snprintf(line, sizeof line, pb_ach_text(PB_ACH_TXT_NOTICE, lang), pbAchDefs[i].title[lang]);
+    const size_t n = strlen(line);
+    if (n > 0 && strchr(".!?)", line[n - 1]) == nullptr) {
+        snprintf(line + n, sizeof line - n, "."); // a closing full stop, as the system's notices
+    }
     ui_push_switch_notice(pb_ach_badge_file(i, 0), "", line);
     if (unlocked_count() == pbAchCount) {
         ui_push_switch_notice(nullptr, "", pb_ach_text(PB_ACH_TXT_ALL_UNLOCKED, lang));

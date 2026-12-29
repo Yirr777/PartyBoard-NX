@@ -298,15 +298,16 @@ body.nx toast {
 
 /* Notices in the style of the console's own (overlay.cpp, create_switch_notice). */
 toast.switch-notice {
-    /* Laid out like Horizon's own notices, the capture one ("Captured."): a dark, slightly see-through
-       rectangle with square corners right in the top-left corner, whatever the theme; the icon with a margin, one
-       line of text in the system font, as wide as the text; it slides in from the left edge. */
+    /* Laid out like Horizon's capture notice ("Capture taken."), from a photo of the console: flush in
+       the top-left corner, square corners, a see-through dark grey whatever the theme, a fixed width
+       (longer text widens it), the picture inset on the left, one line of white text after it. */
     top: 0;
     right: auto;
     left: 0;
     width: auto;
-    max-width: 70%;
-    height: 60dp;
+    min-width: 440dp;
+    max-width: 75%;
+    height: 88dp;
     flex-flow: row;
     align-items: center;
     gap: 0;
@@ -316,14 +317,14 @@ toast.switch-notice {
     overflow: hidden;
     font-family: "Switch UI";
     font-weight: normal;
-    background-color: rgba(16, 16, 16, 86%);
+    background-color: rgba(12, 12, 12, 66%);
     color: rgb(255, 255, 255);
     backdrop-filter: none;
     box-shadow: none;
     filter: opacity(0);
-    transform: translateX(-60dp);
+    transform: translateX(-40dp);
     transform-origin: left center;
-    transition: filter transform 0.3s cubic-out;
+    transition: filter transform 0.15s cubic-out;
 }
 
 toast.switch-notice[open] {
@@ -333,22 +334,22 @@ toast.switch-notice[open] {
 
 toast.switch-notice noticeicon {
     flex: 0 0 auto;
-    width: 44dp;
-    height: 44dp;
-    margin-left: 8dp;
+    width: 56dp;
+    height: 56dp;
+    margin-left: 16dp;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
 toast.switch-notice noticeicon img {
-    width: 44dp;
-    height: 44dp;
+    width: 56dp;
+    height: 56dp;
 }
 
 toast.switch-notice noticeicon glyph {
     font-family: "Material Symbols Rounded";
-    font-size: 32dp;
+    font-size: 40dp;
     color: rgb(255, 255, 255);
 }
 
@@ -358,15 +359,15 @@ toast.switch-notice noticetext {
     flex-flow: column;
     justify-content: center;
     gap: 2dp;
-    padding: 0 22dp 0 14dp;
+    padding: 0 28dp 0 18dp;
 }
 
 toast.switch-notice noticetitle {
-    font-size: 14dp;
-    color: rgb(170, 170, 170);
+    font-size: 15dp;
+    color: rgb(190, 190, 190);
 }
 
 toast.switch-notice noticeline {
-    font-size: 18dp;
+    font-size: 22dp;
     white-space: nowrap;
 }

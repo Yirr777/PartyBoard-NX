@@ -52,7 +52,7 @@ void ui_push_switch_notice(const char *icon, const char *title, const char *text
         .type = "switch-notice",
         .title = title != nullptr ? title : "",
         .content = text != nullptr ? text : "",
-        .duration = std::chrono::milliseconds(4500),
+        .duration = std::chrono::milliseconds(4000),
         .icon = icon != nullptr ? icon : "",
     });
 }

@@ -344,8 +344,8 @@ const char *pb_ach_text(int id, int lang)
         {"points", "Punkte", "points", "puntos", "punti"},
         {"%d of %d unlocked · %d of %d points", "%d von %d freigeschaltet · %d von %d Punkten", "%d sur %d débloqués · %d sur %d points",
             "%d de %d desbloqueados · %d de %d puntos", "%d su %d sbloccati · %d su %d punti"},
-        {"You unlocked the achievement “%s”.", "Du hast den Erfolg „%s“ freigeschaltet.", "Tu as débloqué le succès « %s ».",
-            "Has conseguido el logro «%s».", "Hai sbloccato l'obiettivo “%s”."},
+        {"Achievement unlocked: %s", "Erfolg freigeschaltet: %s", "Succès débloqué : %s", "Logro desbloqueado: %s",
+            "Obiettivo sbloccato: %s"},
     };
     if (id < 0 || id >= PB_ACH_TXT_COUNT)
         return "";
