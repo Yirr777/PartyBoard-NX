@@ -769,10 +769,13 @@ int mp4_switch_sockets_up(void)
     return s_nxlink >= 0;
 }
 
+extern void pb_ach_tick(void); // src/port/mp4_achievements_store.cpp
+
 void mp4_switch_frame_done(void)
 {
     mp4_switch_update_notice();
     mp4_switch_cheevos_frame();
+    pb_ach_tick();
     const u64 now = armGetSystemTick();
     s_frameStart = now;
     check_controllers_lost();

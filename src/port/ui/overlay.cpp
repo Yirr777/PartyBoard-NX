@@ -52,7 +52,7 @@ namespace {
         auto *icon = append(elem, "noticeicon");
         if (!toast.icon.empty()) {
             auto *img = append(icon, "img");
-            img->SetAttribute("src", toast.icon);
+            img->SetAttribute("src", toast.icon[0] == '/' ? toast.icon : "/" + toast.icon); // from the working directory
         }
         else {
             auto *glyph = append(icon, "glyph");

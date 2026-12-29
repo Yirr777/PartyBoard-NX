@@ -29,6 +29,7 @@
 #include "game/hu3d.h"
 #include "game/sprite.h"
 #include "port/byteswap.h"
+#include "port/mp4_achievements.h"
 
 #include "nx_platform.h"
 
@@ -548,6 +549,25 @@ static void queue_badge(const char *badgeName, int locked)
     queue_job(job);
 }
 
+// Party Board's own achievements use the set's pictures too, with or without an account.
+void mp4_switch_cheevos_fetch_badge(const char *badgeName)
+{
+    if (s_dir[0] == '\0')
+        snprintf(s_dir, sizeof s_dir, "user/retroachievements");
+    static bool s_dirsMade;
+    if (!s_dirsMade)
+    {
+        char badges[640];
+        snprintf(badges, sizeof badges, "%s/badges", s_dir);
+        make_dirs(badges);
+        s_dirsMade = true;
+    }
+    if (!s_netHeld)
+        s_netHeld = mp4_switch_net_acquire() != 0;
+    queue_badge(badgeName, 0);
+    queue_badge(badgeName, 1);
+}
+
 static void queue_all_badges(void)
 {
     rc_client_achievement_list_t *list =
@@ -653,6 +673,8 @@ static void event_handler(const rc_client_event_t *event, rc_client_t *client)
     {
         const rc_client_achievement_t *achievement = event->achievement;
         CHEEVOS_LOG("unlocked %u: %s\n", achievement->id, achievement->title);
+        if (pb_ach_award_ra(achievement->id))
+            break; // shown (once) by Party Board's own achievements
         if (s_toasts)
         {
             char badge[640], line[160];
@@ -664,8 +686,6 @@ static void event_handler(const rc_client_event_t *event, rc_client_t *client)
     }
     case RC_CLIENT_EVENT_GAME_COMPLETED:
         CHEEVOS_LOG("set completed\n");
-        if (s_toasts)
-            ui_push_switch_notice(NULL, "Mario Party 4 completed", "Every achievement unlocked");
         break;
     case RC_CLIENT_EVENT_SERVER_ERROR:
         CHEEVOS_LOG("server error: %s\n", event->server_error != NULL ? event->server_error->error_message : "");
@@ -755,7 +775,7 @@ void mp4_switch_cheevos_set_notices(int notices)
 
 void mp4_switch_cheevos_frame(void)
 {
-    if (s_client == NULL)
+    if (s_client == NULL && !s_workerUp)
         return;
     // Finished jobs: answers to rcheevos, and the hash.
     pthread_mutex_lock(&s_jobLock);
@@ -765,12 +785,12 @@ void mp4_switch_cheevos_frame(void)
     while (done != NULL)
     {
         Job *next = done->next;
-        if (done->kind == JOB_REQUEST)
+        if (done->kind == JOB_REQUEST && s_client != NULL)
         {
             rc_api_server_response_t response = {.body = done->body, .body_length = done->length, .http_status_code = done->status};
             done->callback(&response, done->callbackData);
         }
-        else if (done->kind == JOB_HASH)
+        else if (done->kind == JOB_HASH && s_client != NULL)
         {
             if (done->status && done->body != NULL)
             {
@@ -788,6 +808,8 @@ void mp4_switch_cheevos_frame(void)
         free_job(done);
         done = next;
     }
+    if (s_client == NULL)
+        return;
     if (s_state == MP4_CHEEVOS_ACTIVE)
     {
         build_images();

@@ -46,7 +46,7 @@ target_include_directories(rcheevos PUBLIC extern/rcheevos/include)
 target_compile_definitions(rcheevos PUBLIC RC_HASH_NO_ZIP RC_HASH_NO_ENCRYPTED)
 target_link_libraries(partyboard PRIVATE rcheevos)
 # nx_cheevos.c reads the game's globals, so it builds with the game's headers and definitions.
-target_sources(dol PRIVATE platforms/switch/nx_cheevos.c)
+target_sources(dol PRIVATE platforms/switch/nx_cheevos.c src/port/mp4_achievements.c src/port/mp4_achievements_store.cpp)
 target_link_libraries(dol PRIVATE rcheevos)
 
 target_sources(partyboard PRIVATE

@@ -86,6 +86,9 @@ const char *mp4_switch_cheevos_message(void);
 const char *mp4_switch_cheevos_user(unsigned *points);
 int mp4_switch_cheevos_summary(unsigned *unlocked, unsigned *total, unsigned *pointsUnlocked, unsigned *pointsTotal);
 int mp4_switch_cheevos_list(Mp4Cheevo *out, int max);
+// Downloads a badge (and its locked picture) from RetroAchievements when not on the SD card yet.
+void mp4_switch_cheevos_fetch_badge(const char *badgeName);
+void mp4_switch_cheevos_badge_path(const char *badgeName, int locked, char *out, size_t size);
 
 // The console's UI font (pl service), kept loaded; nonzero on success.
 int mp4_switch_system_font(const void **data, size_t *size);

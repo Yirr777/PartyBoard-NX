@@ -15,6 +15,8 @@
 #include <fmt/format.h>
 #ifdef __SWITCH__
 #include "nx_platform.h"
+#include "port/mp4_achievements.h"
+#include <ctime>
 #endif
 #include "pane.hpp"
 #include "prelaunch.hpp"
@@ -940,10 +942,71 @@ SettingsWindow::SettingsWindow(bool prelaunch)
     });
 
 #ifdef __SWITCH__
-    // RetroAchievements (platforms/switch/nx_cheevos.c): the original Mario Party 4 set, Casual mode.
+    // Party Board's own achievements (src/port/mp4_achievements.c), modelled on the RetroAchievements
+    // set, in the game's language; signing in to RetroAchievements (nx_cheevos.c) is optional.
     add_tab("Achievements", [this](Rml::Element *content) {
         auto &leftPane = add_child<Pane>(content, Pane::Type::Controlled);
         auto &rightPane = add_child<Pane>(content, Pane::Type::Uncontrolled);
+        const int lang = pb_ach_language();
+
+        int unlocked = 0, points = 0, pointsTotal = 0;
+        for (int i = 0; i < pbAchCount; i++) {
+            pointsTotal += pbAchDefs[i].points;
+            if (pb_ach_unlocked(i)) {
+                unlocked++;
+                points += pbAchDefs[i].points;
+            }
+        }
+        char summary[160];
+        snprintf(summary, sizeof summary, pb_ach_text(PB_ACH_TXT_SUMMARY, lang), unlocked, pbAchCount, points, pointsTotal);
+        leftPane.add_section(summary);
+        config_bool_select(leftPane, rightPane, getSettings().game.achievementNotices,
+            {
+                .key = "Notices",
+                .helpText = "Show a notice, in the console's style, when you unlock an achievement.",
+                .onChange = [](bool value) { mp4_switch_cheevos_set_notices(value); },
+            });
+
+
+        for (int cat = 0; cat < PB_ACH_CAT_COUNT; cat++) {
+            leftPane.add_section(pb_ach_category_name(cat, lang));
+            for (int i = 0; i < pbAchCount; i++) {
+                if (pbAchDefs[i].category != cat) {
+                    continue;
+                }
+                leftPane.register_control(leftPane.add_select_button({
+                                              .key = Rml::String(pbAchDefs[i].title[lang]),
+                                              .getValue =
+                                                  [i, lang] {
+                                                      return pb_ach_unlocked(i) ? Rml::String(pb_ach_text(PB_ACH_TXT_EARNED, lang))
+                                                                                : fmt::format("{} {}", pbAchDefs[i].points, pb_ach_text(PB_ACH_TXT_POINTS, lang));
+                                                  },
+                                          }),
+                    rightPane, [i, lang](Pane &pane) {
+                        pane.clear();
+                        const bool done = pb_ach_unlocked(i);
+                        const char *badge = pb_ach_badge_file(i, done ? 0 : 1);
+                        if (badge != nullptr) {
+                            pane.add_rml(fmt::format("<img src=\"/{}\" style=\"width: 96dp; height: 96dp; border-radius: 8dp;\" />", badge));
+                        }
+                        pane.add_text(pbAchDefs[i].desc[lang]);
+                        Rml::String status = fmt::format("{} \u00b7 {} {}", pb_ach_text(done ? PB_ACH_TXT_EARNED : PB_ACH_TXT_LOCKED, lang),
+                            pbAchDefs[i].points, pb_ach_text(PB_ACH_TXT_POINTS, lang));
+                        int progress = 0, goal = 0;
+                        pb_ach_state_met(i, &progress, &goal);
+                        if (!done && goal > 0) {
+                            status += fmt::format(" \u00b7 {}/{}", progress, goal);
+                        }
+                        if (done && pb_ach_unlock_time(i) > 0) {
+                            const time_t when = static_cast<time_t>(pb_ach_unlock_time(i));
+                            char date[32];
+                            strftime(date, sizeof date, "%Y-%m-%d", localtime(&when));
+                            status += fmt::format(" \u00b7 {}", date);
+                        }
+                        pane.add_text(status);
+                    });
+            }
+        }
 
         leftPane.add_section("RetroAchievements");
         leftPane.register_control(leftPane.add_select_button({
@@ -962,8 +1025,8 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                 unsigned points = 0;
                 const char *user = mp4_switch_cheevos_user(&points);
                 if (user == nullptr) {
-                    pane.add_text("Sign in with your retroachievements.org account to earn the Mario Party 4 achievements. "
-                                  "Party Board is a native port, so RetroAchievements counts them in Casual mode. "
+                    pane.add_text("The achievements work without an account. Sign in with your retroachievements.org account to also earn them "
+                                  "there (Casual mode, as for every native port; the set supports the USA Rev 1 disc). "
                                   "Only your sign-in token is kept on the SD card, never your password.");
                     pane.add_button("Sign In").on_pressed([] {
                         char user[64], password[128];
@@ -986,58 +1049,6 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                     pane.add_text(message);
                 }
             });
-        config_bool_select(leftPane, rightPane, getSettings().game.achievementNotices,
-            {
-                .key = "Notices",
-                .helpText = "Show a notice, in the console's style, when you unlock an achievement.",
-                .onChange = [](bool value) { mp4_switch_cheevos_set_notices(value); },
-            });
-
-        unsigned unlocked = 0, total = 0, pointsUnlocked = 0, pointsTotal = 0;
-        if (mp4_switch_cheevos_summary(&unlocked, &total, &pointsUnlocked, &pointsTotal)) {
-            leftPane.add_section(fmt::format("Mario Party 4: {} of {} ({} of {} points)", unlocked, total, pointsUnlocked, pointsTotal));
-            auto list = std::make_shared<std::vector<Mp4Cheevo>>(128);
-            list->resize(mp4_switch_cheevos_list(list->data(), static_cast<int>(list->size())));
-            for (size_t i = 0; i < list->size(); i++) {
-                leftPane.register_control(leftPane.add_select_button({
-                                              .key = (*list)[i].title,
-                                              .getValue =
-                                                  [list, i] {
-                                                      const Mp4Cheevo &item = (*list)[i];
-                                                      return Rml::String(item.unlocked ? "Unlocked" : fmt::format("{} pts", item.points));
-                                                  },
-                                          }),
-                    rightPane, [list, i](Pane &pane) {
-                        pane.clear();
-                        const Mp4Cheevo &item = (*list)[i];
-                        if (item.badge[0] != '\0') {
-                            pane.add_rml(fmt::format("<img src=\"{}\" style=\"width: 96dp; height: 96dp; border-radius: 8dp;\" />", item.badge));
-                        }
-                        pane.add_text(Rml::StringUtilities::EncodeRml(item.description));
-                        Rml::String status = item.unlocked ? fmt::format("Unlocked. {} points.", item.points) : fmt::format("Locked. {} points.", item.points);
-                        if (!item.unlocked && item.progress[0] != '\0') {
-                            status += fmt::format(" Progress: {}.", item.progress);
-                        }
-                        pane.add_text(status);
-                    });
-            }
-        }
-        else {
-            const int state = mp4_switch_cheevos_state();
-            const char *message = mp4_switch_cheevos_message();
-            leftPane.add_section("Mario Party 4");
-            Rml::String text;
-            if (state == MP4_CHEEVOS_OFF) {
-                text = "Sign in to see the achievements.";
-            }
-            else if (state == MP4_CHEEVOS_SIGNING_IN || state == MP4_CHEEVOS_LOADING) {
-                text = "Loading the achievements... Open this tab again in a moment.";
-            }
-            else {
-                text = message != nullptr && message[0] != '\0' ? Rml::String(message) : Rml::String("The achievements are not available.");
-            }
-            leftPane.add_text(Rml::StringUtilities::EncodeRml(text));
-        }
     });
 #endif
 

@@ -1,4 +1,7 @@
 #include "REL/mstory3Dll.h"
+#ifdef __SWITCH__
+#include "port/mp4_achievements_events.h"
+#endif
 #include "game/chrman.h"
 #include "game/data.h"
 #include "game/esprite.h"
@@ -1394,6 +1397,9 @@ void fn_1_CE6C(omObjData* arg0) {
         fn_1_A4F0();
     }
     fn_1_ABAC();
+#ifdef __SWITCH__
+    pb_ach_event_party_end();
+#endif
     if (lbl_1_bss_1580.unk344 == 1) {
         if (lbl_1_bss_1580.unk348 == 0) {
             fn_1_C060(lbl_1_data_130[0].x + 100.0f);

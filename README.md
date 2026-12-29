@@ -42,10 +42,14 @@ Tested on one console, in handheld and docked, using the NVK Vulkan driver:
 - European discs show their own text in every screen, in the language chosen.
 - Memory card backups at each launch (`user/backups/`), the logs of the last runs (`logs/`), and a
   notice when a new version is out.
-- RetroAchievements: sign in under - menu > Achievements to earn the original Mario Party 4 set
-  (57 achievements). As a native port, Party Board counts them in Casual mode, as RetroAchievements
-  allows. The set supports the Mario Party 4 (USA) (Rev 1) disc. Unlocks show a notice in the
-  console's style, in its own font and theme.
+- Achievements: 57 achievements built into the game, modelled on the RetroAchievements Mario
+  Party 4 set (same goals and badges). They need no account or network, work with any disc, are
+  saved on the SD card, follow the game's language (English, German, French, Spanish, Italian) and
+  show a notice in the console's style. Progress already in your save counts. The list is under
+  - menu > Achievements; badges are downloaded once from RetroAchievements when online.
+- RetroAchievements (optional): sign in on the same tab to also earn the set on
+  retroachievements.org, in Casual mode as RetroAchievements allows for native ports. The set
+  supports the Mario Party 4 (USA) (Rev 1) disc.
 
 Known problems:
 

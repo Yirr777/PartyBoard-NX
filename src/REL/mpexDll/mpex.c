@@ -23,6 +23,9 @@
 
 #include "REL/mpexDll.h"
 #include "port/port_version.h"
+#ifdef __SWITCH__
+#include "port/mp4_achievements_events.h"
+#endif
 
 #ifdef TARGET_PC
 // arm64 passes variadic arguments on the stack but the handlers read them from registers
@@ -1784,6 +1787,9 @@ void fn_1_A608(void)
     s32 var_r29;
 
     fn_1_9740(lbl_1_bss_1B0);
+#ifdef __SWITCH__
+    pb_ach_event_extra_board(lbl_1_bss_1B0, lbl_1_bss_B4, lbl_1_data_2B4[0], lbl_1_data_2C4);
+#endif
     OSReport("CNT:%d, WIN:%d %d %d %d\n", lbl_1_bss_B4, lbl_1_data_2B4[0], lbl_1_data_2B4[1], lbl_1_data_2B4[2], lbl_1_data_2B4[3]);
     fn_1_9890();
     if (lbl_1_data_298 != -1) {

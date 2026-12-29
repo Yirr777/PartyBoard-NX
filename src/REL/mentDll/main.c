@@ -19,6 +19,9 @@ extern s32 rand8(void);
 #include "game/audio.h"
 #include "port/settings.h"
 #include "port/port_version.h"
+#ifdef __SWITCH__
+#include "port/mp4_achievements_events.h"
+#endif
 #endif
 
 typedef struct MentDllUnkBssE4Struct {
@@ -800,6 +803,9 @@ void fn_1_85C8(void)
                 HuAudFXPlay(lbl_1_data_0[0][3]);
                 saveExecF = 1;
                 SLLoadBoard();
+#ifdef __SWITCH__
+                pb_ach_event_party_start(0);
+#endif
                 HuDataDirClose(DATADIR_MENT);
                 HuPrcChildCreate(fn_1_7218, 0x64, 0x3000, 0, lbl_1_bss_C8);
                 fn_1_16AC(var_r31);
@@ -1936,6 +1942,9 @@ void fn_1_B654(omObjData *arg0, MentDllUnkBss35BCStruct *arg1)
         }
     }
     BoardSaveInit(lbl_1_bss_A8[2]);
+#ifdef __SWITCH__
+    pb_ach_event_party_start(1);
+#endif
     fn_1_A9B0();
     if (lbl_1_bss_A8[2] != 5) {
         WipeColorSet(0xFF, 0xFF, 0xFF);
