@@ -63,6 +63,7 @@ enum
     PB_ACH_TXT_EARNED,
     PB_ACH_TXT_POINTS,
     PB_ACH_TXT_SUMMARY, // "%d of %d unlocked, %d of %d points"
+    PB_ACH_TXT_NOTICE,  // the notice's sentence, "%s" = the achievement
     PB_ACH_TXT_COUNT
 };
 const char *pb_ach_text(int id, int lang);

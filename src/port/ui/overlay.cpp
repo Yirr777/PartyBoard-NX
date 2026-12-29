@@ -40,15 +40,12 @@ namespace {
 
     constexpr std::array<const char *, 4> kFpsCorners = { "tl", "tr", "bl", "br" };
 
-    // A notice laid out like the console's own: a rounded card at the top left with a square icon
-    // and two lines of text, in the system font and the system theme's colours.
+    // A notice laid out like Horizon's own (see toast.switch-notice in overlay.rcss): the icon, then
+    // one line of text; a title, when given, goes above it in grey.
     Rml::Element *create_switch_notice(Rml::Element *parent, const Toast &toast)
     {
         auto *elem = append(parent, "toast");
         elem->SetClass("switch-notice", true);
-#ifdef __SWITCH__
-        elem->SetClass(mp4_switch_dark_theme() ? "dark" : "light", true);
-#endif
         auto *icon = append(elem, "noticeicon");
         if (!toast.icon.empty()) {
             auto *img = append(icon, "img");
@@ -59,8 +56,10 @@ namespace {
             glyph->SetInnerRML("&#xea23;"); // Material Symbols "trophy"
         }
         auto *text = append(elem, "noticetext");
-        auto *title = append(text, "noticetitle");
-        title->SetInnerRML(Rml::StringUtilities::EncodeRml(toast.title));
+        if (!toast.title.empty()) {
+            auto *title = append(text, "noticetitle");
+            title->SetInnerRML(Rml::StringUtilities::EncodeRml(toast.title));
+        }
         auto *line = append(text, "noticeline");
         line->SetInnerRML(Rml::StringUtilities::EncodeRml(toast.content));
         return elem;

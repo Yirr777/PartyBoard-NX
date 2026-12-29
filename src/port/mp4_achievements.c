@@ -335,13 +335,17 @@ const char *pb_ach_text(int id, int lang)
 {
     static const char *const text[PB_ACH_TXT_COUNT][PB_ACH_LANG_COUNT] = {
         {"Achievement unlocked", "Erfolg freigeschaltet", "Succès débloqué", "Logro desbloqueado", "Obiettivo sbloccato"},
-        {"Every achievement unlocked", "Alle Erfolge freigeschaltet", "Tous les succès débloqués", "Todos los logros desbloqueados", "Tutti gli obiettivi sbloccati"},
+        {"You unlocked every achievement in Mario Party 4!", "Du hast alle Erfolge in Mario Party 4 freigeschaltet!",
+            "Tu as débloqué tous les succès de Mario Party 4 !", "¡Has conseguido todos los logros de Mario Party 4!",
+            "Hai sbloccato tutti gli obiettivi di Mario Party 4!"},
         {"Mario Party 4 completed", "Mario Party 4 abgeschlossen", "Mario Party 4 terminé", "Mario Party 4 completado", "Mario Party 4 completato"},
         {"Locked", "Gesperrt", "Verrouillé", "Bloqueado", "Bloccato"},
         {"Unlocked", "Freigeschaltet", "Débloqué", "Desbloqueado", "Sbloccato"},
         {"points", "Punkte", "points", "puntos", "punti"},
         {"%d of %d unlocked · %d of %d points", "%d von %d freigeschaltet · %d von %d Punkten", "%d sur %d débloqués · %d sur %d points",
             "%d de %d desbloqueados · %d de %d puntos", "%d su %d sbloccati · %d su %d punti"},
+        {"You unlocked the achievement “%s”.", "Du hast den Erfolg „%s“ freigeschaltet.", "Tu as débloqué le succès « %s ».",
+            "Has conseguido el logro «%s».", "Hai sbloccato l'obiettivo “%s”."},
     };
     if (id < 0 || id >= PB_ACH_TXT_COUNT)
         return "";

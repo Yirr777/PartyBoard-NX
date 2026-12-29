@@ -96,9 +96,11 @@ void unlock(int i, bool notify) {
     if (!notify || !partyboard::getSettings().game.achievementNotices.getValue()) {
         return;
     }
-    ui_push_switch_notice(pb_ach_badge_file(i, 0), pb_ach_text(PB_ACH_TXT_UNLOCKED, lang), pbAchDefs[i].title[lang]);
+    char line[256];
+    snprintf(line, sizeof line, pb_ach_text(PB_ACH_TXT_NOTICE, lang), pbAchDefs[i].title[lang]);
+    ui_push_switch_notice(pb_ach_badge_file(i, 0), "", line);
     if (unlocked_count() == pbAchCount) {
-        ui_push_switch_notice(nullptr, pb_ach_text(PB_ACH_TXT_ALL_UNLOCKED, lang), pb_ach_text(PB_ACH_TXT_ALL_LINE, lang));
+        ui_push_switch_notice(nullptr, "", pb_ach_text(PB_ACH_TXT_ALL_UNLOCKED, lang));
     }
 }
 

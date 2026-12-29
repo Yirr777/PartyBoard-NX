@@ -300,89 +300,75 @@ body.nx toast {
    the top left that slides in, a square icon, two lines in the system font; dark or light like the
    console's theme. */
 toast.switch-notice {
-    top: 28dp;
+    /* Laid out like Horizon's own notices (a friend online, low battery): a dark, slightly see-through
+       card at the top left, whatever the theme, the icon filling its left side, one line of text in
+       the system font, as wide as the text; it slides in from the left edge. */
+    top: 24dp;
     right: auto;
-    left: 28dp;
-    width: 420dp;
-    max-width: 60%;
+    left: 24dp;
+    width: auto;
+    max-width: 70%;
+    height: 64dp;
     flex-flow: row;
     align-items: center;
-    gap: 14dp;
-    padding: 10dp 18dp 10dp 10dp;
+    gap: 0;
+    padding: 0;
     border: 0;
-    border-radius: 10dp;
+    border-radius: 6dp;
+    overflow: hidden;
     font-family: "Switch UI";
     font-weight: normal;
+    background-color: rgba(28, 28, 28, 92%);
+    color: rgb(255, 255, 255);
     backdrop-filter: none;
-    box-shadow: rgba(0, 0, 0, 40%) 0 3dp 12dp 0;
-    transform: translateX(-30dp);
+    box-shadow: none;
+    filter: opacity(0);
+    transform: translateX(-60dp);
     transform-origin: left center;
-    transition: filter transform 0.25s cubic-out;
+    transition: filter transform 0.3s cubic-out;
 }
 
 toast.switch-notice[open] {
+    filter: opacity(1);
     transform: translateX(0dp);
-}
-
-toast.switch-notice.dark {
-    background-color: rgb(52, 52, 52);
-    color: rgb(255, 255, 255);
-}
-
-toast.switch-notice.light {
-    background-color: rgb(235, 235, 235);
-    color: rgb(45, 45, 45);
 }
 
 toast.switch-notice noticeicon {
     flex: 0 0 auto;
-    width: 60dp;
-    height: 60dp;
-    border-radius: 6dp;
-    overflow: hidden;
+    width: 64dp;
+    height: 64dp;
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-toast.switch-notice.dark noticeicon {
-    background-color: rgb(70, 70, 70);
-}
-
-toast.switch-notice.light noticeicon {
-    background-color: rgb(210, 210, 210);
+    background-color: rgb(60, 60, 60);
 }
 
 toast.switch-notice noticeicon img {
-    width: 60dp;
-    height: 60dp;
+    width: 64dp;
+    height: 64dp;
 }
 
 toast.switch-notice noticeicon glyph {
     font-family: "Material Symbols Rounded";
     font-size: 36dp;
-    color: rgb(0, 190, 220);
+    color: rgb(255, 255, 255);
 }
 
 toast.switch-notice noticetext {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     display: flex;
     flex-flow: column;
-    gap: 4dp;
+    justify-content: center;
+    gap: 2dp;
+    padding: 0 26dp 0 20dp;
 }
 
 toast.switch-notice noticetitle {
-    font-size: 15dp;
-}
-
-toast.switch-notice.dark noticetitle {
-    color: rgb(190, 190, 190);
-}
-
-toast.switch-notice.light noticetitle {
-    color: rgb(100, 100, 100);
+    font-size: 14dp;
+    color: rgb(170, 170, 170);
 }
 
 toast.switch-notice noticeline {
-    font-size: 18dp;
+    font-size: 19dp;
+    white-space: nowrap;
 }
