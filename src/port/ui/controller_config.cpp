@@ -1,5 +1,6 @@
 // Credits: TwilitRealm
 
+#include "i18n.hpp"
 #include "controller_config.hpp"
 
 #include "bool_button.hpp"
@@ -40,7 +41,7 @@ namespace {
     {
         const char *name = PADGetNameForControllerIndex(index);
         if (name == nullptr) {
-            return fmt::format("Controller {}", index + 1);
+            return fmt::format(fmt::runtime(tr("Controller {}")), index + 1);
         }
         return name;
     }
@@ -335,7 +336,7 @@ ControllerConfigWindow::ControllerConfigWindow()
     }
 
     for (int port = PAD_CHAN0; port < PAD_CHANMAX; ++port) {
-        add_tab(fmt::format("Port {}", port + 1), [this, port](Rml::Element *content) {
+        add_tab(fmt::format(fmt::runtime(tr("Port {}")), port + 1), [this, port](Rml::Element *content) {
             if (mPendingPort != -1 && mPendingPort != port) {
                 cancel_pending_binding();
             }

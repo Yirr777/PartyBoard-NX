@@ -1,5 +1,6 @@
 // Credits: TwilitRealm
 
+#include "i18n.hpp"
 #include "prelaunch.hpp"
 
 #include "port/config.hpp"
@@ -292,7 +293,7 @@ namespace {
 
             auto *title = append(header, "div");
             title->SetClass("modal-title", true);
-            title->SetInnerRML("Verifying disc image");
+            title->SetInnerRML(Rml::String(tr("Verifying disc image")));
 
             auto *icon = append(header, "icon");
             icon->SetClass("verifying", true);
@@ -402,7 +403,7 @@ namespace {
                     mProgress->SetAttribute("value", 0.f);
                 }
                 if (mDetail != nullptr) {
-                    mDetail->SetInnerRML("Opening disc image...");
+                    mDetail->SetInnerRML(Rml::String(tr("Opening disc image...")));
                 }
                 return;
             }
@@ -805,15 +806,15 @@ void Prelaunch::update()
         }
         else if (discRestartPending) {
             mDiscStatus->SetAttribute("status", "pending");
-            discStatusLabel->SetInnerRML("Pending restart.");
+            discStatusLabel->SetInnerRML(Rml::String(tr("Pending restart.")));
         }
         else if (state.configuredDiscValidation == iso::ValidationError::Success) {
             mDiscStatus->SetAttribute("status", "good");
-            discStatusLabel->SetInnerRML("Disc ready.");
+            discStatusLabel->SetInnerRML(Rml::String(tr("Disc ready.")));
         }
         else if (state.configuredDiscValidation == iso::ValidationError::HashMismatch) {
             mDiscStatus->SetAttribute("status", "mismatch");
-            discStatusLabel->SetInnerRML("Disc hash mismatch.");
+            discStatusLabel->SetInnerRML(Rml::String(tr("Disc hash mismatch.")));
         }
         else if (canLaunchConfiguredDisc) {
 #ifdef __SWITCH__
@@ -821,15 +822,15 @@ void Prelaunch::update()
             // fail on a trimmed CISO, whose removed blocks read back as zeros. The header was
             // recognised, so say what is actually known.
             mDiscStatus->SetAttribute("status", "good");
-            discStatusLabel->SetInnerRML("Disc detected.");
+            discStatusLabel->SetInnerRML(Rml::String(tr("Disc detected.")));
 #else
             mDiscStatus->SetAttribute("status", "unknown");
-            discStatusLabel->SetInnerRML("Disc not verified.");
+            discStatusLabel->SetInnerRML(Rml::String(tr("Disc not verified.")));
 #endif
         }
         else {
             mDiscStatus->SetAttribute("status", "bad");
-            discStatusLabel->SetInnerRML("Disc unavailable.");
+            discStatusLabel->SetInnerRML(Rml::String(tr("Disc unavailable.")));
         }
     }
     if (mDiscDetail != nullptr) {

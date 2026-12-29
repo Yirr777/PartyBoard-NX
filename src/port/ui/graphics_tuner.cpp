@@ -1,5 +1,6 @@
 // Credits: TwilitRealm
 
+#include "i18n.hpp"
 #include "graphics_tuner.hpp"
 
 #include <dolphin/gx/GXAurora.h>
@@ -172,7 +173,7 @@ Rml::String format_graphics_setting_value(GraphicsOption option, int value)
             u32 height = 0;
             AuroraGetRenderSize(&width, &height);
             if (value <= 0) {
-                return fmt::format("Auto ({}×{})", width, height);
+                return fmt::format(fmt::runtime(tr("Auto ({}×{})")), width, height);
             }
             else {
                 return fmt::format("{}× ({}×{})", value, width, height);
@@ -186,7 +187,7 @@ Rml::String format_graphics_setting_value(GraphicsOption option, int value)
             return fmt::format("{}× ({}p)", value, 480 * value);
         case GraphicsOption::ShadowResolution:
             if (value <= 0) {
-                return fmt::format("Auto ({}×)", partyboard_settings_shadow_resolution_multiplier());
+                return fmt::format(fmt::runtime(tr("Auto ({}×)")), partyboard_settings_shadow_resolution_multiplier());
             }
             return fmt::format("{}×", value);
     }

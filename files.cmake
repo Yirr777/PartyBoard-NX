@@ -122,6 +122,7 @@ set(PORT_FILES
         src/port/ui/event.cpp
         src/port/ui/event.hpp
         src/port/ui/graphics_tuner.cpp
+        src/port/ui/i18n.cpp
         src/port/ui/graphics_tuner.hpp
         src/port/ui/input.cpp
         src/port/ui/input.hpp

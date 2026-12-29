@@ -1,5 +1,6 @@
 // Credits: TwilitRealm
 
+#include "i18n.hpp"
 #include "overlay.hpp"
 
 #include "aurora/lib/logging.hpp"
@@ -58,7 +59,7 @@ namespace {
         auto *text = append(elem, "noticetext");
         if (!toast.title.empty()) {
             auto *title = append(text, "noticetitle");
-            title->SetInnerRML(Rml::StringUtilities::EncodeRml(toast.title));
+            title->SetInnerRML(Rml::StringUtilities::EncodeRml(Rml::String(tr(toast.title))));
         }
         auto *line = append(text, "noticeline");
         line->SetInnerRML(Rml::StringUtilities::EncodeRml(toast.content));
@@ -77,11 +78,11 @@ namespace {
         {
             auto *heading = append(elem, "heading");
             if (toast.title.starts_with("<")) {
-                heading->SetInnerRML(toast.title);
+                heading->SetInnerRML(Rml::String(tr(toast.title)));
             }
             else {
                 auto *span = append(heading, "span");
-                span->SetInnerRML(toast.title);
+                span->SetInnerRML(Rml::String(tr(toast.title)));
             }
             if (toast.type == "achievement") {
                 auto *icon = append(heading, "icon");
@@ -96,11 +97,11 @@ namespace {
         {
             auto *message = append(elem, "message");
             if (toast.content.starts_with("<")) {
-                message->SetInnerRML(toast.content);
+                message->SetInnerRML(Rml::String(tr(toast.content)));
             }
             else {
                 auto *span = append(message, "span");
-                span->SetInnerRML(toast.content);
+                span->SetInnerRML(Rml::String(tr(toast.content)));
             }
         }
         {
@@ -117,13 +118,13 @@ namespace {
 
         auto *heading = append(elem, "heading");
         auto *title = append(heading, "span");
-        title->SetInnerRML("No controller assigned");
+        title->SetInnerRML(Rml::String(tr("No controller assigned")));
         auto *icon = append(heading, "icon");
         icon->SetClass("warning", true);
 
         auto *message = append(elem, "message");
         auto *content = append(message, "span");
-        content->SetInnerRML("Configure controller port 1 in Settings.");
+        content->SetInnerRML(Rml::String(tr("Configure controller port 1 in Settings.")));
 
         return elem;
     }

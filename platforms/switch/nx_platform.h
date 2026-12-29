@@ -99,6 +99,8 @@ int mp4_switch_dark_theme(void);
 
 // A notice in the style of the console's own (src/port/ui/overlay.cpp); icon is a PNG path or NULL.
 void ui_push_switch_notice(const char *icon, const char *title, const char *text);
+// The menu's text in the console's language, looked up by its English wording (src/port/ui/i18n.cpp).
+const char *ui_tr(const char *en);
 
 #ifdef __cplusplus
 }

@@ -1,5 +1,6 @@
 // Credits: TwilitRealm
 
+#include "i18n.hpp"
 #include "pane.hpp"
 
 #include "ui.hpp"
@@ -186,7 +187,7 @@ Rml::Element *Pane::add_text(const Rml::String &text)
 Rml::Element *Pane::add_rml(const Rml::String &rml)
 {
     auto *elem = append(mRoot, "div");
-    elem->SetInnerRML(rml);
+    elem->SetInnerRML(Rml::String(tr(rml)));
     return elem;
 }
 

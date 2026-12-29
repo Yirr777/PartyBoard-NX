@@ -1,5 +1,6 @@
 // Credits: TwilitRealm
 
+#include "i18n.hpp"
 #include "ui.hpp"
 
 #include <RmlUi/Core.h>
@@ -303,6 +304,7 @@ std::filesystem::path resource_path(const std::filesystem::path &filename) noexc
 
 std::string escape(std::string_view str) noexcept
 {
+    str = tr(str); // the menu's language (i18n.cpp)
     std::string result;
     result.reserve(str.size());
     for (const char c : str) {

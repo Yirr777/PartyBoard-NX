@@ -599,9 +599,9 @@ static void game_loaded(int result, const char *error, rc_client_t *client, void
     {
         s_state = result == RC_NO_GAME_LOADED ? MP4_CHEEVOS_UNSUPPORTED_DISC : MP4_CHEEVOS_ERROR;
         if (result == RC_NO_GAME_LOADED)
-            set_message("This disc has no achievements on RetroAchievements. The set supports Mario Party 4 (USA) (Rev 1).", NULL);
+            set_message(ui_tr("This disc has no achievements on RetroAchievements. The set supports Mario Party 4 (USA) (Rev 1)."), NULL);
         else
-            set_message("Could not load the achievements: %s", error);
+            set_message(ui_tr("Could not load the achievements: %s"), error);
         CHEEVOS_LOG("game not loaded (%d): %s, hash %s\n", result, error != NULL ? error : "", s_hash);
         return;
     }
@@ -615,7 +615,7 @@ static void game_loaded(int result, const char *error, rc_client_t *client, void
     if (s_toasts)
     {
         char content[96];
-        snprintf(content, sizeof content, "%u of %u achievements unlocked", summary.num_unlocked_achievements,
+        snprintf(content, sizeof content, ui_tr("%u of %u achievements unlocked"), summary.num_unlocked_achievements,
             summary.num_core_achievements);
         ui_push_switch_notice(NULL, "RetroAchievements", content);
     }
@@ -648,12 +648,12 @@ static void logged_in(int result, const char *error, rc_client_t *client, void *
             credentials_path(path, sizeof path);
             remove(path);
             s_state = MP4_CHEEVOS_OFF;
-            set_message("Sign-in failed: %s", error);
+            set_message(ui_tr("Sign-in failed: %s"), error);
         }
         else
         {
             s_state = MP4_CHEEVOS_ERROR;
-            set_message("Could not reach RetroAchievements: %s", error);
+            set_message(ui_tr("Could not reach RetroAchievements: %s"), error);
         }
         return;
     }
@@ -680,7 +680,7 @@ static void event_handler(const rc_client_event_t *event, rc_client_t *client)
             char badge[640], line[160];
             mp4_switch_cheevos_badge_path(achievement->badge_name, 0, badge, sizeof badge);
             snprintf(line, sizeof line, "%s (%u)", achievement->title, achievement->points);
-            ui_push_switch_notice(file_exists(badge) ? badge : NULL, "Achievement unlocked", line);
+            ui_push_switch_notice(file_exists(badge) ? badge : NULL, ui_tr("Achievement unlocked"), line);
         }
         break;
     }
@@ -802,7 +802,7 @@ void mp4_switch_cheevos_frame(void)
             else
             {
                 s_state = MP4_CHEEVOS_ERROR;
-                set_message("Could not read the disc to identify it.", NULL);
+                set_message(ui_tr("Could not read the disc to identify it."), NULL);
             }
         }
         free_job(done);

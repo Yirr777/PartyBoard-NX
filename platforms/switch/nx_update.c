@@ -164,6 +164,6 @@ void mp4_switch_update_notice(void)
         return;
     s_updateState = 2;
     char content[160];
-    snprintf(content, sizeof content, "Party Board %s is out: github.com/Yirr777/PartyBoard-NX/releases", s_newVersion);
-    ui_push_toast("", "Update available", content, 8000);
+    snprintf(content, sizeof content, ui_tr("Party Board %s is out: github.com/Yirr777/PartyBoard-NX/releases"), s_newVersion);
+    ui_push_toast("", ui_tr("Update available"), content, 8000);
 }

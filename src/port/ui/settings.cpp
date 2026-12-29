@@ -1,5 +1,6 @@
 // Credits: TwilitRealm
 
+#include "i18n.hpp"
 #include "settings.hpp"
 
 #include "aurora/gfx.h"
@@ -410,7 +411,7 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                                                   const u8 idx = static_cast<u8>(effectiveLanguage());
 #ifdef __SWITCH__
                                                   if (getSettings().game.switchSystemLanguage.getValue()) {
-                                                      return Rml::String { "System (" } + kLanguageNames[idx] + ")";
+                                                      return fmt::format(fmt::runtime(tr("System ({})")), tr(kLanguageNames[idx]));
                                                   }
 #endif
                                                   return Rml::String { kLanguageNames[idx] };
@@ -1030,10 +1031,10 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                                   "Only your sign-in token is kept on the SD card, never your password.");
                     pane.add_button("Sign In").on_pressed([] {
                         char user[64], password[128];
-                        if (!mp4_switch_keyboard("RetroAchievements", "Username", 0, user, sizeof user)) {
+                        if (!mp4_switch_keyboard("RetroAchievements", Rml::String(tr("Username")).c_str(), 0, user, sizeof user)) {
                             return;
                         }
-                        if (!mp4_switch_keyboard("RetroAchievements", "Password", 1, password, sizeof password)) {
+                        if (!mp4_switch_keyboard("RetroAchievements", Rml::String(tr("Password")).c_str(), 1, password, sizeof password)) {
                             return;
                         }
                         mp4_switch_cheevos_login(user, password);
@@ -1041,7 +1042,7 @@ SettingsWindow::SettingsWindow(bool prelaunch)
                     });
                 }
                 else {
-                    pane.add_text(fmt::format("Signed in as {} ({} Casual points).", user, points));
+                    pane.add_text(fmt::format(fmt::runtime(tr("Signed in as {} ({} Casual points).")), user, points));
                     pane.add_button("Sign Out").on_pressed([] { mp4_switch_cheevos_logout(); });
                 }
                 const char *message = mp4_switch_cheevos_message();

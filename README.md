@@ -47,6 +47,8 @@ Tested on one console, in handheld and docked, using the NVK Vulkan driver:
   saved on the SD card, follow the game's language (English, German, French, Spanish, Italian) and
   show a notice in the console's style. Progress already in your save counts. The list is under
   - menu > Achievements; badges are downloaded once from RetroAchievements when online.
+- The - menu speaks the console's language when the game has it (English, German, French,
+  Spanish, Italian), English otherwise.
 - RetroAchievements (optional): sign in on the same tab to also earn the set on
   retroachievements.org, in Casual mode as RetroAchievements allows for native ports. The set
   supports the Mario Party 4 (USA) (Rev 1) disc.
