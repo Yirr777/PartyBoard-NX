@@ -17,6 +17,7 @@
 #ifdef __SWITCH__
 #include "nx_platform.h"
 #include "port/mp4_achievements.h"
+#include <chrono>
 #include <ctime>
 #endif
 #include "pane.hpp"
@@ -969,44 +970,61 @@ SettingsWindow::SettingsWindow(bool prelaunch)
             });
 
 
+        // One button per category on the left; its achievements are listed on the right. A flat list of
+        // all 57 made every move in the menu re-lay out ~65 rows and dropped the game to 35-40 fps.
+        leftPane.add_section("Achievements");
         for (int cat = 0; cat < PB_ACH_CAT_COUNT; cat++) {
-            leftPane.add_section(pb_ach_category_name(cat, lang));
-            for (int i = 0; i < pbAchCount; i++) {
-                if (pbAchDefs[i].category != cat) {
-                    continue;
-                }
-                leftPane.register_control(leftPane.add_select_button({
-                                              .key = Rml::String(pbAchDefs[i].title[lang]),
-                                              .getValue =
-                                                  [i, lang] {
-                                                      return pb_ach_unlocked(i) ? Rml::String(pb_ach_text(PB_ACH_TXT_EARNED, lang))
-                                                                                : fmt::format("{} {}", pbAchDefs[i].points, pb_ach_text(PB_ACH_TXT_POINTS, lang));
-                                                  },
-                                          }),
-                    rightPane, [i, lang](Pane &pane) {
-                        pane.clear();
+            leftPane.register_control(leftPane.add_select_button({
+                                          .key = Rml::String(pb_ach_category_name(cat, lang)),
+                                          .getValue =
+                                              [cat] {
+                                                  int got = 0, total = 0;
+                                                  for (int i = 0; i < pbAchCount; i++) {
+                                                      if (pbAchDefs[i].category == cat) {
+                                                          total++;
+                                                          got += pb_ach_unlocked(i) ? 1 : 0;
+                                                      }
+                                                  }
+                                                  return fmt::format("{}/{}", got, total);
+                                              },
+                                      }),
+                rightPane, [cat, lang](Pane &pane) {
+                    const auto start = std::chrono::steady_clock::now();
+                    pane.clear();
+                    for (int i = 0; i < pbAchCount; i++) {
+                        if (pbAchDefs[i].category != cat) {
+                            continue;
+                        }
                         const bool done = pb_ach_unlocked(i);
+                        Rml::String status;
+                        if (done) {
+                            status = pb_ach_text(PB_ACH_TXT_EARNED, lang);
+                            if (pb_ach_unlock_time(i) > 0) {
+                                const time_t when = static_cast<time_t>(pb_ach_unlock_time(i));
+                                char date[32];
+                                strftime(date, sizeof date, "%Y-%m-%d", localtime(&when));
+                                status += fmt::format("<br/>{}", date);
+                            }
+                        }
+                        else {
+                            status = fmt::format("{} {}", pbAchDefs[i].points, escape(pb_ach_text(PB_ACH_TXT_POINTS, lang)));
+                            int progress = 0, goal = 0;
+                            pb_ach_state_met(i, &progress, &goal);
+                            if (goal > 0) {
+                                status += fmt::format("<br/>{}/{}", progress, goal);
+                            }
+                        }
                         const char *badge = pb_ach_badge_file(i, done ? 0 : 1);
-                        if (badge != nullptr) {
-                            pane.add_rml(fmt::format("<img src=\"/{}\" style=\"width: 96dp; height: 96dp; border-radius: 8dp;\" />", badge));
-                        }
-                        pane.add_text(pbAchDefs[i].desc[lang]);
-                        Rml::String status = fmt::format("{} \u00b7 {} {}", pb_ach_text(done ? PB_ACH_TXT_EARNED : PB_ACH_TXT_LOCKED, lang),
-                            pbAchDefs[i].points, pb_ach_text(PB_ACH_TXT_POINTS, lang));
-                        int progress = 0, goal = 0;
-                        pb_ach_state_met(i, &progress, &goal);
-                        if (!done && goal > 0) {
-                            status += fmt::format(" \u00b7 {}/{}", progress, goal);
-                        }
-                        if (done && pb_ach_unlock_time(i) > 0) {
-                            const time_t when = static_cast<time_t>(pb_ach_unlock_time(i));
-                            char date[32];
-                            strftime(date, sizeof date, "%Y-%m-%d", localtime(&when));
-                            status += fmt::format(" \u00b7 {}", date);
-                        }
-                        pane.add_text(status);
-                    });
-            }
+                        const Rml::String icon = badge != nullptr ? fmt::format("<img src=\"/{}\"/>", badge) : Rml::String("<achnobadge/>");
+                        auto &row = pane.add_button(Rml::String());
+                        row.root()->SetClass("ach-row", true);
+                        row.root()->SetClass("ach-locked", !done);
+                        row.root()->SetInnerRML(fmt::format("{}<achinfo><achtitle>{}</achtitle><achdesc>{}</achdesc></achinfo><achstat>{}</achstat>", icon,
+                            escape(pbAchDefs[i].title[lang]), escape(pbAchDefs[i].desc[lang]), status));
+                    }
+                    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+                    printf("[ach] menu page %d built in %.1f ms\n", cat, ms);
+                });
         }
 
         leftPane.add_section("RetroAchievements");

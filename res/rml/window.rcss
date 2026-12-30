@@ -204,6 +204,57 @@ button.modal-btn {
     text-align: center;
 }
 
+/* Achievements tab: one row per achievement (badge, title and description, status). */
+button.ach-row {
+    display: flex;
+    flex-flow: row;
+    align-items: center;
+    gap: 12dp;
+    text-align: left;
+    padding: 8dp 12dp;
+}
+
+button.ach-row img,
+button.ach-row achnobadge {
+    display: block;
+    flex: 0 0 auto;
+    width: 48dp;
+    height: 48dp;
+    border-radius: 6dp;
+}
+
+button.ach-row achnobadge {
+    background-color: rgba(127, 127, 127, 25%);
+}
+
+button.ach-row achinfo {
+    display: block;
+    flex: 1 1 auto;
+}
+
+button.ach-row achtitle {
+    display: block;
+    font-size: 16dp;
+}
+
+button.ach-row achdesc {
+    display: block;
+    font-size: 13dp;
+    opacity: 0.7;
+}
+
+button.ach-row achstat {
+    display: block;
+    flex: 0 0 auto;
+    font-size: 13dp;
+    text-align: right;
+    opacity: 0.85;
+}
+
+button.ach-row.ach-locked achtitle {
+    opacity: 0.75;
+}
+
 select-button {
     display: flex;
     align-items: center;

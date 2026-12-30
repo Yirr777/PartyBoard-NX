@@ -134,12 +134,21 @@ const char *pb_ach_badge_file(int index, int locked) {
     if (index < 0 || index >= pbAchCount) {
         return nullptr;
     }
+    // Remember badges already found on the SD so the menu does not probe the card for each row.
+    static unsigned char found[256][2];
+    locked = locked ? 1 : 0;
     mp4_switch_cheevos_badge_path(pbAchDefs[index].badge, locked, path, sizeof path);
+    if (index < 256 && found[index][locked]) {
+        return path;
+    }
     FILE *f = fopen(path, "rb");
     if (f == nullptr) {
         return nullptr;
     }
     fclose(f);
+    if (index < 256) {
+        found[index][locked] = 1;
+    }
     return path;
 }
 
