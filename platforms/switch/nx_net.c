@@ -3,6 +3,8 @@
 // network log (nx_init.c) and every user can come and go in any order.
 #define _GNU_SOURCE // strcasestr
 #include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <pthread.h>
@@ -60,11 +62,16 @@ static int connect_tcp(const char *host, int timeoutSeconds)
 {
     struct addrinfo hints = {.ai_family = AF_INET, .ai_socktype = SOCK_STREAM};
     struct addrinfo *addr = NULL;
-    if (getaddrinfo(host, "443", &hints, &addr) != 0 || addr == NULL)
+    const int gai = getaddrinfo(host, "443", &hints, &addr);
+    if (gai != 0 || addr == NULL)
+    {
+        fprintf(stderr, "[net] %s: getaddrinfo failed (%d)\n", host, gai);
         return -1;
+    }
     const int sock = socket(AF_INET, SOCK_STREAM, 0);
     if (sock < 0)
     {
+        fprintf(stderr, "[net] %s: socket failed (errno %d)\n", host, errno);
         freeaddrinfo(addr);
         return -1;
     }
@@ -75,6 +82,7 @@ static int connect_tcp(const char *host, int timeoutSeconds)
     freeaddrinfo(addr);
     if (!connected)
     {
+        fprintf(stderr, "[net] %s: connect failed (errno %d)\n", host, errno);
         close(sock);
         return -1;
     }
@@ -120,18 +128,25 @@ int mp4_switch_https_request(const char *url, const char *postData, const char *
     int ok = 0;
     SslContext context;
     SslConnection connection;
-    if (R_FAILED(sslCreateContext(&context, SslVersion_Auto)))
+    Result rc = sslCreateContext(&context, SslVersion_Auto);
+    if (R_FAILED(rc))
     {
+        fprintf(stderr, "[net] %s: sslCreateContext failed (0x%x)\n", host, rc);
         close(sock);
         return 0;
     }
-    if (R_SUCCEEDED(sslContextCreateConnection(&context, &connection)))
+    if (R_SUCCEEDED(rc = sslContextCreateConnection(&context, &connection)))
     {
         // The ssl service takes the socket over.
-        if (socketSslConnectionSetSocketDescriptor(&connection, sock) >= 0
-            && R_SUCCEEDED(sslConnectionSetHostName(&connection, host, (u32)hostLength + 1))
-            && R_SUCCEEDED(sslConnectionSetIoMode(&connection, SslIoMode_Blocking))
-            && R_SUCCEEDED(sslConnectionDoHandshake(&connection, NULL, NULL, NULL, 0)))
+        // The ssl service hands back a socket descriptor of its own: it has to be closed with the
+        // connection, or each request leaks a socket's buffers and, after about 40 requests, every
+        // new socket fails with ENOBUFS (badges stopped at the 22nd).
+        int step = 0;
+        int sslFd = -1;
+        if (++step && ((sslFd = socketSslConnectionSetSocketDescriptor(&connection, sock)) >= 0 || errno == ENOENT)
+            && ++step && R_SUCCEEDED(rc = sslConnectionSetHostName(&connection, host, (u32)hostLength + 1))
+            && ++step && R_SUCCEEDED(rc = sslConnectionSetIoMode(&connection, SslIoMode_Blocking))
+            && ++step && R_SUCCEEDED(rc = sslConnectionDoHandshake(&connection, NULL, NULL, NULL, 0)) && ++step)
         {
             const size_t postLength = postData != NULL ? strlen(postData) : 0;
             char header[1024];
@@ -209,10 +224,27 @@ int mp4_switch_https_request(const char *url, const char *postData, const char *
                 }
             }
         }
+        if (step < 5)
+            fprintf(stderr, "[net] %s: ssl setup failed at step %d (0x%x, errno %d)\n", host, step, rc, errno);
         sslConnectionClose(&connection);
+        if (sslFd >= 0)
+            close(sslFd);
+        // Our own socket too, if handing it over left it open.
+        static bool s_reported;
+        const bool stillOpen = sock != sslFd && fcntl(sock, F_GETFL) != -1;
+        if (!s_reported)
+        {
+            fprintf(stderr, "[net] ssl socket handoff: returned fd %d, own socket %s\n", sslFd, stillOpen ? "still open, closed" : "already closed");
+            s_reported = true;
+        }
+        if (stillOpen)
+            close(sock);
     }
     else
+    {
+        fprintf(stderr, "[net] %s: sslContextCreateConnection failed (0x%x)\n", host, rc);
         close(sock);
+    }
     sslContextClose(&context);
     return ok;
 }
