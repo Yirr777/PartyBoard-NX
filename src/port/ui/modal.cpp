@@ -18,7 +18,7 @@ Modal::Modal(Props props)
 
     auto *title = append(header, "div");
     title->SetClass("modal-title", true);
-    title->SetInnerRML(Rml::String(tr(mProps.title)));
+    title->SetInnerRML(upper_accents(Rml::String(tr(mProps.title))));
 
     if (!mProps.icon.empty()) {
         auto *icon = append(header, "icon");

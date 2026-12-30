@@ -173,7 +173,7 @@ Rml::Element *Pane::add_section(const Rml::String &text)
 {
     auto *elem = append(mRoot, "div");
     elem->SetClass("section-heading", true);
-    elem->SetInnerRML(escape(text));
+    elem->SetInnerRML(upper_accents(escape(text)));
     return elem;
 }
 

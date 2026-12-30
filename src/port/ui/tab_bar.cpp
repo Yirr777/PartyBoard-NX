@@ -120,6 +120,7 @@ void TabBar::add_tab(const Rml::String &title, TabCallback callback)
         callback();
     }
     auto &button = add_child<Button>(Button::Props { title }, "tab");
+    button.root()->SetInnerRML(upper_accents(escape(title)));
     button.on_nav_command([this, index](Rml::Event &, NavCommand cmd) {
         if (cmd == NavCommand::Confirm) {
             if (mProps.autoSelect) {

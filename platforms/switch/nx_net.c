@@ -1,6 +1,7 @@
 // Network for the port's own requests (update check, RetroAchievements): sockets and the console's
 // ssl service, which carries the system's root certificates, shared by reference count so the
 // network log (nx_init.c) and every user can come and go in any order.
+#define _GNU_SOURCE // strcasestr
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -149,10 +150,30 @@ int mp4_switch_https_request(const char *url, const char *postData, const char *
                 && (postLength == 0 || write_all(&connection, postData, postLength)))
             {
                 size_t capacity = 64 * 1024, total = 0;
+                size_t expected = 0; // header + Content-Length, once the header has arrived
                 char *response = malloc(capacity + 1);
                 u32 got = 0;
                 while (response != NULL)
                 {
+                    // Stop as soon as the whole body is here instead of waiting for the server to close
+                    // the connection, and never block forever on a read: a stuck request used to stall
+                    // every later download (badges stopped at the 22nd).
+                    if (expected == 0)
+                    {
+                        response[total] = '\0';
+                        const char *end = strstr(response, "\r\n\r\n");
+                        if (end != NULL)
+                        {
+                            const char *field = strcasestr(response, "\r\nContent-Length:");
+                            if (field != NULL && field < end)
+                                expected = (size_t)(end + 4 - response) + strtoul(field + 17, NULL, 10);
+                        }
+                    }
+                    if (expected != 0 && total >= expected)
+                        break;
+                    u32 events = 0;
+                    if (R_FAILED(sslConnectionPoll(&connection, SslPollEvent_Read, &events, 15000)) || (events & SslPollEvent_Read) == 0)
+                        break;
                     if (total == capacity)
                     {
                         if (capacity >= 16u * 1024 * 1024)

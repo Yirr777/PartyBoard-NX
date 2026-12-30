@@ -225,8 +225,12 @@ static void run_job(Job *job)
         job->status = RC_API_SERVER_RESPONSE_RETRYABLE_CLIENT_ERROR;
         return;
     }
+    const u64 start = armGetSystemTick();
     if (!mp4_switch_https_request(job->url, job->post, job->contentType, s_userAgent, &job->body, &job->length, &job->status))
     {
+        if (job->kind == JOB_BADGE)
+            CHEEVOS_LOG("badge %s failed after %llu ms\n", strrchr(job->url, '/') + 1,
+                (unsigned long long)(armTicksToNs(armGetSystemTick() - start) / 1000000));
         job->status = RC_API_SERVER_RESPONSE_RETRYABLE_CLIENT_ERROR;
         free(job->body);
         job->body = NULL;
@@ -237,6 +241,10 @@ static void run_job(Job *job)
     {
         if (job->status == 200 && job->length > 0)
             save_file(job->path, job->body, job->length);
+        else
+            CHEEVOS_LOG("badge %s: HTTP %d\n", strrchr(job->url, '/') + 1, job->status);
+        // One picture at a time with a pause between them, so the downloads stay out of the game's way.
+        svcSleepThread(100000000ull);
         return;
     }
     // The set's definition, kept for checking the memory map against what the set reads.

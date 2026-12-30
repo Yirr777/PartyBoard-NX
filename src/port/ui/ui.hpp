@@ -80,6 +80,9 @@ Document *top_document() noexcept;
 
 std::filesystem::path resource_path(const std::filesystem::path &filename) noexcept;
 std::string escape(std::string_view str) noexcept;
+// RmlUi's text-transform: uppercase only changes ASCII letters; this uppercases accented Latin-1
+// letters (á→Á, ñ→Ñ…) for text shown in uppercase-styled elements.
+std::string upper_accents(std::string str) noexcept;
 Rml::Element *append(Rml::Element *parent, const Rml::String &tag) noexcept;
 
 NavCommand map_nav_event(const Rml::Event &event) noexcept;

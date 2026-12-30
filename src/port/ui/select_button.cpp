@@ -78,7 +78,7 @@ SelectButton &SelectButton::on_pressed(SelectButtonCallback callback)
 void SelectButton::update_props(Props props)
 {
     if (mProps.key != props.key) {
-        mKeyElem->SetInnerRML(escape(props.key));
+        mKeyElem->SetInnerRML(upper_accents(escape(props.key)));
     }
     if (mProps.icon != props.icon) {
         Rml::StringList iconClasses;

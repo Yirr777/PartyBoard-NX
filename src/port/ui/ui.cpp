@@ -302,6 +302,19 @@ std::filesystem::path resource_path(const std::filesystem::path &filename) noexc
     return std::filesystem::path("res") / filename;
 }
 
+std::string upper_accents(std::string str) noexcept
+{
+    for (size_t i = 0; i + 1 < str.size(); i++) {
+        auto &lead = reinterpret_cast<unsigned char &>(str[i]);
+        auto &next = reinterpret_cast<unsigned char &>(str[i + 1]);
+        if (lead == 0xC3 && next >= 0xA0 && next <= 0xBE && next != 0xB7) {
+            next -= 0x20;
+            i++;
+        }
+    }
+    return str;
+}
+
 std::string escape(std::string_view str) noexcept
 {
     str = tr(str); // the menu's language (i18n.cpp)
